@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>タートル坊やの冒険 - 8-bit Retro Action</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- レトロゲーム風ドットフォント -->
@@ -25,6 +25,20 @@
       overflow: hidden;
       touch-action: manipulation;
     }
+    body.game-layout {
+      padding-top: max(0.5rem, env(safe-area-inset-top));
+      padding-right: max(0.5rem, env(safe-area-inset-right));
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+      padding-left: max(0.5rem, env(safe-area-inset-left));
+    }
+    @media (min-width: 640px) {
+      body.game-layout {
+        padding-top: max(1rem, env(safe-area-inset-top));
+        padding-right: max(1rem, env(safe-area-inset-right));
+        padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        padding-left: max(1rem, env(safe-area-inset-left));
+      }
+    }
     /* ブラウン管（CRT）風スキャンライン・ベゼル演出 */
     .crt-bezel {
       background: linear-gradient(145deg, #2c2b33, #1a191f);
@@ -43,6 +57,12 @@
       border: 4px solid #0b0b0e;
       box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.75);
       background: #5c94fc;
+      max-width: calc(62vh * 1.6 + 8px);
+    }
+    @media (min-width: 640px) {
+      .crt-screen {
+        max-width: calc(66vh * 1.6 + 8px);
+      }
     }
     .crt-scanlines::after {
       content: "";
@@ -64,7 +84,8 @@
     canvas {
       display: block;
       width: 100%;
-      height: 100%;
+      height: auto;
+      aspect-ratio: 8 / 5;
       image-rendering: pixelated;
       image-rendering: crisp-edges;
     }
@@ -76,7 +97,7 @@
       transition: transform 0.05s;
     }
     .fc-dpad-btn:active, .fc-dpad-btn.active {
-      transform: translateY(3px);
+      translate: 0 3px;
       box-shadow: 0 1px 0 #0e0e12;
       background: #4e4e5a;
     }
@@ -104,9 +125,73 @@
       border: 2px solid #454552;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px rgba(0,0,0,0.5);
     }
+    .gamepad button {
+      touch-action: none;
+    }
+    @media (orientation: landscape) and (max-height: 600px) {
+      body.game-layout {
+        display: grid;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        grid-template-columns: clamp(106px, 17vw, 160px) minmax(0, 1fr) clamp(106px, 17vw, 160px);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        column-gap: 4px;
+        row-gap: 4px;
+        justify-content: center;
+        padding-top: max(0.25rem, env(safe-area-inset-top));
+        padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+      }
+      .game-layout > header {
+        grid-column: 1 / -1;
+        justify-self: center;
+      }
+      .game-layout > main {
+        grid-area: 2 / 2;
+        height: 100%;
+        margin: 0;
+        container-type: size;
+      }
+      .game-layout .crt-bezel {
+        padding: 4px;
+        width: min(100%, calc((100vh - 100px) * 1.6 + 28px));
+        width: min(100%, calc((100cqh - 28px) * 1.6 + 28px));
+      }
+      .game-layout .crt-screen {
+        max-width: none;
+      }
+      .game-layout .cabinet-guide,
+      .game-layout .pad-caption {
+        display: none;
+      }
+      .game-layout .gamepad,
+      .game-layout .gamepad-controls {
+        display: contents;
+      }
+      .game-layout .pad-direction {
+        grid-area: 2 / 1;
+        justify-self: center;
+        width: min(100%, 136px);
+        height: 120px;
+      }
+      .game-layout .pad-menu {
+        grid-area: 3 / 2;
+        justify-self: center;
+      }
+      .game-layout .pad-actions {
+        grid-area: 2 / 3;
+        justify-self: center;
+        gap: clamp(4px, 1vw, 12px);
+        padding: 0;
+      }
+      .game-layout .pad-actions button {
+        width: clamp(48px, 6.5vw, 60px);
+        height: clamp(48px, 6.5vw, 60px);
+      }
+    }
   </style>
 </head>
-<body class="flex flex-col items-center justify-between min-h-screen p-2 sm:p-4">
+<body class="game-layout flex flex-col items-center justify-between min-h-screen">
 
   <!-- トップヘッダー（筐体ロゴ・サウンド切替・操作ガイド） -->
   <header class="w-full max-w-4xl flex items-center justify-between px-2 py-1">
@@ -127,11 +212,11 @@
   <!-- メインCRTゲーム画面 -->
   <main class="w-full max-w-4xl flex-1 flex items-center justify-center my-1">
     <div class="crt-bezel w-full p-2 sm:p-3.5">
-      <div class="crt-screen crt-scanlines w-full aspect-[16/10] max-h-[62vh] sm:max-h-[66vh] mx-auto">
-        <canvas id="gameCanvas"></canvas>
+      <div class="crt-screen crt-scanlines w-full mx-auto">
+        <canvas id="gameCanvas" width="480" height="300"></canvas>
       </div>
       <!-- 筐体下部インジケーター -->
-      <div class="hidden sm:flex justify-between items-center mt-2 px-3 text-[11px] text-gray-400">
+      <div class="cabinet-guide hidden sm:flex justify-between items-center mt-2 px-3 text-[11px] text-gray-400">
         <div>操作: [← → / A D] いどう ｜ [SPACE / Z / ↑] ジャンプ ｜ [X / SHIFT] 甲羅スピン</div>
         <div class="text-amber-300/80">GOAL: 赤い「T」の大旗をめざせ！</div>
       </div>
@@ -139,10 +224,10 @@
   </main>
 
   <!-- スマホ・タブレット対応 レトロコントローラー（バーチャルゲームパッド） -->
-  <footer class="w-full max-w-4xl pb-1 pt-1 px-2 select-none">
-    <div class="flex items-center justify-between gap-2 max-w-2xl mx-auto">
+  <footer class="gamepad w-full max-w-4xl pb-1 pt-1 px-2 select-none">
+    <div class="gamepad-controls flex items-center justify-between gap-2 max-w-2xl mx-auto">
       <!-- 十字キー（D-PAD） -->
-      <div class="relative w-32 h-28 sm:w-36 sm:h-32 flex items-center justify-center">
+      <div class="pad-direction relative w-32 h-28 sm:w-36 sm:h-32 flex items-center justify-center">
         <!-- 上（ジャンプ補助） -->
         <button id="pad-up" aria-label="上" class="fc-dpad-btn absolute top-0 left-1/2 -translate-x-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-t-lg flex items-center justify-center text-gray-300 text-sm">▲</button>
         <!-- 下（しゃがみ） -->
@@ -158,7 +243,7 @@
       </div>
 
       <!-- 中央 START / SELECT ゴムボタン -->
-      <div class="flex flex-col items-center gap-2">
+      <div class="pad-menu flex flex-col items-center gap-2">
         <div class="flex gap-3">
           <div class="flex flex-col items-center">
             <button id="pad-select" class="w-10 h-4 bg-gray-600 hover:bg-gray-500 rounded-full border border-black shadow-md active:translate-y-0.5"></button>
@@ -169,11 +254,11 @@
             <span class="text-[9px] text-gray-400 mt-1">START</span>
           </div>
         </div>
-        <span class="text-[10px] text-amber-400/90 tracking-widest hidden sm:inline">TURTLE PAD</span>
+        <span class="pad-caption text-[10px] text-amber-400/90 tracking-widest hidden sm:inline">TURTLE PAD</span>
       </div>
 
       <!-- Bボタン（甲羅スピン）＆ Aボタン（ジャンプ） -->
-      <div class="flex items-center gap-3 sm:gap-5 pr-1">
+      <div class="pad-actions flex items-center gap-3 sm:gap-5 pr-1">
         <div class="flex flex-col items-center mt-4">
           <button id="pad-spin" aria-label="甲羅スピン" class="fc-ab-btn fc-b-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white font-bold">
             <span class="text-base sm:text-lg leading-none">B</span>
