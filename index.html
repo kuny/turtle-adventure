@@ -1,0 +1,2231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>タートル坊やの冒険 - 8-bit Retro Action</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- レトロゲーム風ドットフォント -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #121218;
+      color: #ffffff;
+      font-family: 'DotGothic16', 'Press Start 2P', monospace;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    /* ブラウン管（CRT）風スキャンライン・ベゼル演出 */
+    .crt-bezel {
+      background: linear-gradient(145deg, #2c2b33, #1a191f);
+      border: 6px solid #3c3b46;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.85),
+        inset 0 2px 6px rgba(255, 255, 255, 0.15),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.8);
+      border-radius: 22px;
+      position: relative;
+    }
+    .crt-screen {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 4px solid #0b0b0e;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.75);
+      background: #5c94fc;
+    }
+    .crt-scanlines::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.22) 50%
+      ), linear-gradient(
+        90deg,
+        rgba(255, 0, 0, 0.03),
+        rgba(0, 255, 0, 0.01),
+        rgba(0, 0, 255, 0.03)
+      );
+      background-size: 100% 3px, 6px 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    /* ファミコンコントローラー風ボタン */
+    .fc-dpad-btn {
+      background: linear-gradient(180deg, #3a3a42 0%, #232329 100%);
+      border: 2px solid #111115;
+      box-shadow: 0 4px 0 #0e0e12, inset 0 1px 1px rgba(255, 255, 255, 0.2);
+      transition: transform 0.05s;
+    }
+    .fc-dpad-btn:active, .fc-dpad-btn.active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0e0e12;
+      background: #4e4e5a;
+    }
+    .fc-ab-btn {
+      background: radial-gradient(circle at 35% 30%, #e63926, #9e1b10);
+      border: 3px solid #d4af37;
+      box-shadow: 0 5px 0 #5c0d07, 0 7px 12px rgba(0, 0, 0, 0.6), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+      transition: transform 0.05s;
+    }
+    .fc-ab-btn:active, .fc-ab-btn.active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #5c0d07, inset 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    .fc-b-btn {
+      background: radial-gradient(circle at 35% 30%, #f59e0b, #b45309);
+      border: 3px solid #fde68a;
+      box-shadow: 0 5px 0 #78350f, 0 7px 12px rgba(0, 0, 0, 0.6), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+    }
+    .fc-b-btn:active, .fc-b-btn.active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #78350f, inset 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    .retro-pill {
+      background: #272730;
+      border: 2px solid #454552;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 4px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-screen p-2 sm:p-4">
+
+  <!-- トップヘッダー（筐体ロゴ・サウンド切替・操作ガイド） -->
+  <header class="w-full max-w-4xl flex items-center justify-between px-2 py-1">
+    <div class="flex items-center gap-2">
+      <span class="inline-block w-3 h-3 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
+      <span class="text-xs sm:text-sm tracking-wider text-amber-300 font-bold">TURTLE-BOY SYSTEM 8-BIT</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="btn-pause" class="retro-pill px-2.5 py-1 rounded-lg text-xs text-gray-200 hover:text-white active:scale-95">
+        PAUSE
+      </button>
+      <button id="btn-mute" class="retro-pill px-2.5 py-1 rounded-lg text-xs text-emerald-300 hover:text-emerald-200 active:scale-95">
+        ♪ SOUND: ON
+      </button>
+    </div>
+  </header>
+
+  <!-- メインCRTゲーム画面 -->
+  <main class="w-full max-w-4xl flex-1 flex items-center justify-center my-1">
+    <div class="crt-bezel w-full p-2 sm:p-3.5">
+      <div class="crt-screen crt-scanlines w-full aspect-[16/10] max-h-[62vh] sm:max-h-[66vh] mx-auto">
+        <canvas id="gameCanvas"></canvas>
+      </div>
+      <!-- 筐体下部インジケーター -->
+      <div class="hidden sm:flex justify-between items-center mt-2 px-3 text-[11px] text-gray-400">
+        <div>操作: [← → / A D] いどう ｜ [SPACE / Z / ↑] ジャンプ ｜ [X / SHIFT] 甲羅スピン</div>
+        <div class="text-amber-300/80">GOAL: 赤い「T」の大旗をめざせ！</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- スマホ・タブレット対応 レトロコントローラー（バーチャルゲームパッド） -->
+  <footer class="w-full max-w-4xl pb-1 pt-1 px-2 select-none">
+    <div class="flex items-center justify-between gap-2 max-w-2xl mx-auto">
+      <!-- 十字キー（D-PAD） -->
+      <div class="relative w-32 h-28 sm:w-36 sm:h-32 flex items-center justify-center">
+        <!-- 上（ジャンプ補助） -->
+        <button id="pad-up" aria-label="上" class="fc-dpad-btn absolute top-0 left-1/2 -translate-x-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-t-lg flex items-center justify-center text-gray-300 text-sm">▲</button>
+        <!-- 下（しゃがみ） -->
+        <button id="pad-down" aria-label="下" class="fc-dpad-btn absolute bottom-0 left-1/2 -translate-x-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-b-lg flex items-center justify-center text-gray-300 text-sm">▼</button>
+        <!-- 左 -->
+        <button id="pad-left" aria-label="左" class="fc-dpad-btn absolute left-0 top-1/2 -translate-y-1/2 w-11 h-10 sm:w-12 sm:h-11 rounded-l-lg flex items-center justify-center text-gray-300 text-sm">◀</button>
+        <!-- 右 -->
+        <button id="pad-right" aria-label="右" class="fc-dpad-btn absolute right-0 top-1/2 -translate-y-1/2 w-11 h-10 sm:w-12 sm:h-11 rounded-r-lg flex items-center justify-center text-gray-300 text-sm">▶</button>
+        <!-- 中央 -->
+        <div class="w-10 h-10 sm:w-11 sm:h-11 bg-[#26262c] border-y border-black/40 flex items-center justify-center">
+          <div class="w-4 h-4 rounded-full bg-[#1c1c22]"></div>
+        </div>
+      </div>
+
+      <!-- 中央 START / SELECT ゴムボタン -->
+      <div class="flex flex-col items-center gap-2">
+        <div class="flex gap-3">
+          <div class="flex flex-col items-center">
+            <button id="pad-select" class="w-10 h-4 bg-gray-600 hover:bg-gray-500 rounded-full border border-black shadow-md active:translate-y-0.5"></button>
+            <span class="text-[9px] text-gray-400 mt-1">STAGE</span>
+          </div>
+          <div class="flex flex-col items-center">
+            <button id="pad-start" class="w-10 h-4 bg-gray-600 hover:bg-gray-500 rounded-full border border-black shadow-md active:translate-y-0.5"></button>
+            <span class="text-[9px] text-gray-400 mt-1">START</span>
+          </div>
+        </div>
+        <span class="text-[10px] text-amber-400/90 tracking-widest hidden sm:inline">TURTLE PAD</span>
+      </div>
+
+      <!-- Bボタン（甲羅スピン）＆ Aボタン（ジャンプ） -->
+      <div class="flex items-center gap-3 sm:gap-5 pr-1">
+        <div class="flex flex-col items-center mt-4">
+          <button id="pad-spin" aria-label="甲羅スピン" class="fc-ab-btn fc-b-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white font-bold">
+            <span class="text-base sm:text-lg leading-none">B</span>
+            <span class="text-[9px] mt-0.5">スピン</span>
+          </button>
+        </div>
+        <div class="flex flex-col items-center -mt-3">
+          <button id="pad-jump" aria-label="ジャンプ" class="fc-ab-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white font-bold">
+            <span class="text-base sm:text-lg leading-none">A</span>
+            <span class="text-[9px] mt-0.5">ジャンプ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * タートル坊やの冒険 (Turtle Boy's Adventure) - 8-bit Retro Platformer
+     * ----------------------------------------------------------------------------
+     * 特徴:
+     * 1. オリジナルキャラクター「タートル坊や」をドット絵ピクセルマトリクスで忠実再現
+     *    - 黄色い肌、赤と白のツートン帽子、胸に「T」＋緑ボタン2つの赤オーバーオール、
+     *      背中の緑＆茶色の甲羅、ほっぺのピンクチーク
+     * 2. 固有アクション「甲羅スピン」: 甲羅にこもり高速回転アタックで敵を弾き飛ばす
+     * 3. 全3ステージ構成（1: 緑の花畑の森 / 2: 夕暮れの冒険の丘 / 3: 大旗の聖域）
+     * 4. Web Audio API による 8-bit チップチューンBGM＆各種効果音
+     * ============================================================================
+     */
+
+    // ============================================================================
+    // 1. 8-BIT チップチューン サウンドエンジン (Web Audio API)
+    // ============================================================================
+    class RetroAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.isMuted = false;
+        this.bgmTimer = null;
+        this.bgmStep = 0;
+        this.currentTrack = 'none'; // 'title', 'stage1', 'stage2', 'stage3', 'invincible'
+        this.tempo = 140;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.isMuted = !this.isMuted;
+        if (this.isMuted) {
+          this.stopBGM();
+        } else if (this.currentTrack !== 'none') {
+          this.startBGM(this.currentTrack);
+        }
+        return this.isMuted;
+      }
+
+      // 矩形波・三角波・ノイズの基本発音ヘルパー
+      playTone(freq, type, duration, volume = 0.12, delay = 0, slideFreq = null) {
+        if (this.isMuted || !freq) return;
+        this.init();
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideFreq) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideFreq), now + duration);
+        }
+
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      playNoise(duration, volume = 0.12, delay = 0) {
+        if (this.isMuted) return;
+        this.init();
+        const now = this.ctx.currentTime + delay;
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1200;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        noise.start(now);
+        noise.stop(now + duration);
+      }
+
+      // --- 効果音 (SFX) ---
+      sfxJump() {
+        this.playTone(260, 'square', 0.18, 0.11, 0, 660);
+      }
+
+      sfxSpin() {
+        this.playTone(440, 'sawtooth', 0.08, 0.1, 0, 880);
+        this.playTone(660, 'square', 0.09, 0.09, 0.05, 1180);
+      }
+
+      sfxItem() {
+        // コイン・花取得の軽快な2音
+        this.playTone(987.77, 'square', 0.07, 0.11, 0);      // B5
+        this.playTone(1318.51, 'square', 0.22, 0.11, 0.07);  // E6
+      }
+
+      sfxPowerUp() {
+        // Tバッジ取得（無敵パワーアップ）
+        const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+        notes.forEach((n, i) => {
+          this.playTone(n, 'square', 0.08, 0.12, i * 0.06);
+        });
+      }
+
+      sfx1Up() {
+        const notes = [659.25, 783.99, 1318.51, 1046.50, 1174.66, 1567.98];
+        notes.forEach((n, i) => {
+          this.playTone(n, 'square', 0.09, 0.12, i * 0.075);
+        });
+      }
+
+      sfxStomp() {
+        this.playTone(320, 'square', 0.08, 0.13, 0, 110);
+        this.playTone(580, 'triangle', 0.1, 0.14, 0.04, 820);
+      }
+
+      sfxSmash() {
+        // 甲羅スピンで敵を弾き飛ばす爽快音
+        this.playNoise(0.12, 0.16, 0);
+        this.playTone(220, 'sawtooth', 0.14, 0.14, 0, 740);
+      }
+
+      sfxHurt() {
+        this.playTone(420, 'sawtooth', 0.12, 0.15, 0, 180);
+        this.playTone(300, 'square', 0.18, 0.15, 0.1, 110);
+      }
+
+      sfxFlagPole() {
+        this.stopBGM();
+        const notes = [392.00, 523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, i) => {
+          this.playTone(n, 'square', 0.1, 0.12, i * 0.07);
+        });
+      }
+
+      sfxStageClear() {
+        this.stopBGM();
+        // 明るく勇ましいファンファーレ
+        const melody = [
+          { f: 523.25, d: 0.12, t: 0.00 }, // C5
+          { f: 659.25, d: 0.12, t: 0.13 }, // E5
+          { f: 783.99, d: 0.12, t: 0.26 }, // G5
+          { f: 1046.50, d: 0.28, t: 0.39 }, // C6
+          { f: 880.00, d: 0.14, t: 0.72 }, // A5
+          { f: 1046.50, d: 0.45, t: 0.88 }  // C6
+        ];
+        melody.forEach(m => {
+          this.playTone(m.f, 'square', m.d, 0.13, m.t);
+          this.playTone(m.f * 0.5, 'triangle', m.d, 0.14, m.t);
+        });
+      }
+
+      sfxGameOver() {
+        this.stopBGM();
+        const notes = [
+          { f: 392.00, d: 0.18, t: 0.0 },
+          { f: 369.99, d: 0.18, t: 0.22 },
+          { f: 349.23, d: 0.18, t: 0.44 },
+          { f: 329.63, d: 0.55, t: 0.66 }
+        ];
+        notes.forEach(m => {
+          this.playTone(m.f, 'triangle', m.d, 0.16, m.t);
+          this.playTone(m.f * 0.5, 'square', m.d, 0.08, m.t);
+        });
+      }
+
+      // --- 8-bit チップチューン BGM ---
+      startBGM(track) {
+        this.currentTrack = track;
+        if (this.isMuted || track === 'none') return;
+        this.stopBGM(false);
+
+        // 音階周波数テーブル
+        const N = {
+          C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
+          C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+          C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, _: 0
+        };
+
+        // 明るく冒険心あふれる8-bitメロディ＆ベース
+        const songs = {
+          title: {
+            stepMs: 170,
+            lead: [N.C5, N.E5, N.G5, N.E5, N.A5, N.G5, N.E5, N._, N.D5, N.F5, N.A5, N.G5, N.E5, N.C5, N.D5, N._],
+            bass: [N.C3, N.G3, N.C3, N.G3, N.F3, N.C4, N.F3, N.C4, N.G3, N.D4, N.G3, N.D4, N.C3, N.G3, N.G3, N._]
+          },
+          stage1: {
+            stepMs: 150,
+            lead: [
+              N.E5, N.E5, N._, N.E5, N._, N.C5, N.E5, N._,
+              N.G5, N._, N._, N._, N.G4, N._, N._, N._,
+              N.C5, N._, N._, N.G4, N._, N._, N.E4, N._,
+              N.A4, N._, N.B4, N._, N.A4, N.G4, N._, N._,
+              N.E5, N.G5, N.A5, N._, N.F5, N.G5, N._, N.E5,
+              N.C5, N.D5, N.B4, N._, N.C5, N._, N._, N._
+            ],
+            bass: [
+              N.C3, N.G3, N.C3, N.G3, N.C3, N.G3, N.C3, N.G3,
+              N.G3, N.D3, N.G3, N.D3, N.G3, N.D3, N.G3, N.D3,
+              N.C3, N.G3, N.C3, N.G3, N.E3, N.B3, N.E3, N.B3,
+              N.F3, N.C4, N.G3, N.D4, N.F3, N.G3, N.C3, N._,
+              N.C3, N.G3, N.F3, N.C4, N.D3, N.A3, N.G3, N.D4,
+              N.C3, N.G3, N.G3, N.D3, N.C3, N.G3, N.C3, N._
+            ]
+          },
+          stage2: {
+            stepMs: 145,
+            lead: [
+              N.A4, N.C5, N.E5, N.A5, N.G5, N.E5, N.C5, N._,
+              N.F4, N.A4, N.C5, N.F5, N.E5, N.C5, N.A4, N._,
+              N.G4, N.B4, N.D5, N.G5, N.F5, N.D5, N.B4, N._,
+              N.E5, N.D5, N.C5, N.B4, N.A4, N._, N._, N._
+            ],
+            bass: [
+              N.A3, N.E3, N.A3, N.E3, N.A3, N.E3, N.A3, N.E3,
+              N.F3, N.C3, N.F3, N.C3, N.F3, N.C3, N.F3, N.C3,
+              N.G3, N.D3, N.G3, N.D3, N.G3, N.D3, N.G3, N.D3,
+              N.E3, N.B3, N.E3, N.B3, N.A3, N.E3, N.A3, N._
+            ]
+          },
+          stage3: {
+            stepMs: 135,
+            lead: [
+              N.G4, N.C5, N.E5, N.G5, N.E5, N.G5, N.A5, N._,
+              N.G5, N.E5, N.C5, N.D5, N.E5, N._, N._, N._,
+              N.A4, N.D5, N.F5, N.A5, N.G5, N.F5, N.E5, N.D5,
+              N.C5, N.E5, N.G5, N.E5, N.C5, N._, N._, N._
+            ],
+            bass: [
+              N.C3, N.G3, N.C3, N.G3, N.C3, N.G3, N.F3, N.C4,
+              N.C3, N.G3, N.E3, N.G3, N.C3, N.G3, N.C3, N.G3,
+              N.D3, N.A3, N.D3, N.A3, N.G3, N.D4, N.G3, N.D4,
+              N.C3, N.G3, N.G3, N.D3, N.C3, N.G3, N.C3, N._
+            ]
+          },
+          invincible: {
+            stepMs: 105,
+            lead: [N.C5, N.C5, N.C5, N.D5, N.E5, N.E5, N.C5, N.E5, N.G5, N.G5, N.E5, N.G5, N.A5, N.G5, N.E5, N.D5],
+            bass: [N.C3, N.G3, N.C3, N.G3, N.C3, N.G3, N.C3, N.G3, N.F3, N.C4, N.F3, N.C4, N.G3, N.D4, N.G3, N.D4]
+          }
+        };
+
+        const song = songs[track] || songs.stage1;
+        this.bgmStep = 0;
+
+        this.bgmTimer = setInterval(() => {
+          if (this.isMuted) return;
+          const idx = this.bgmStep % song.lead.length;
+          const lFreq = song.lead[idx];
+          const bFreq = song.bass[idx];
+          if (lFreq > 0) this.playTone(lFreq, 'square', (song.stepMs / 1000) * 0.85, 0.055);
+          if (bFreq > 0) this.playTone(bFreq, 'triangle', (song.stepMs / 1000) * 0.9, 0.085);
+          this.bgmStep++;
+        }, song.stepMs);
+      }
+
+      stopBGM(resetTrack = true) {
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+        if (resetTrack) this.currentTrack = 'none';
+      }
+    }
+
+    const sound = new RetroAudioEngine();
+
+    // ============================================================================
+    // 2. ピクセルアート（ドット絵）スプライト描画システム
+    // ============================================================================
+    // 画像の「タートル坊や」の特徴を16x20ドットの精密マトリクスで完全再現！
+    // カラーパレット:
+    //   W: #FFFFFF (帽子の後ろ白・目の白・胸のTマーク)
+    //   R: #E62E25 (帽子の前＆つば赤・赤いオーバーオール)
+    //   D: #9E1914 (オーバーオール影・つばの陰)
+    //   Y: #FFD93B (タートル坊やの明るい黄色い肌)
+    //   O: #E5A91A (肌の陰影・輪郭)
+    //   K: #1E1815 (黒目・輪郭線)
+    //   P: #FF758F (ほっぺのピンクの丸いチーク)
+    //   G: #38A849 (亀の甲羅の緑・オーバーオールの緑ボタン2つ)
+    //   B: #7A4B2A (亀の甲羅の茶色・縁取り)
+    //   .: 透明
+    const TURTLE_PALETTE = {
+      W: '#FFFFFF',
+      R: '#E62E25',
+      D: '#A31B15',
+      Y: '#FFD93B',
+      O: '#E09F19',
+      K: '#1E1815',
+      P: '#FF758F',
+      G: '#38A849',
+      B: '#7A4B2A'
+    };
+
+    // 立ちポーズ (16x20) - 右向き基準
+    const SPRITE_TURTLE_IDLE = [
+      "....WWWWWRRR....",
+      "...WWWWWRRRRR...",
+      "...WWWWWRRRRRRR.",
+      "...KKKYYYYYYKK..",
+      "..KYYYYKYYKYYYK.",
+      "..KYYYYKYYKYYYK.",
+      "..KYYYYYYYYYYYK.",
+      "..KPPYYYYYYPPYK.",
+      "...KYYYYKKYYYK..",
+      "..BBKYYYYYYYYK..",
+      ".BGGBRRRRRRRR...",
+      ".BGGGRGRRRRGR...",
+      ".BGGBRRRRWRRR...",
+      ".BGGGRRWWWWWWR..",
+      "..BBBRRRRWRRR...",
+      "...RRRRRRWRRR...",
+      "...RRRR..RRRR...",
+      "...DDDD..DDDD...",
+      "..YYYY....YYYY..",
+      "..OOOO....OOOO.."
+    ];
+
+    // 歩きポーズ (16x20)
+    const SPRITE_TURTLE_WALK = [
+      "....WWWWWRRR....",
+      "...WWWWWRRRRR...",
+      "...WWWWWRRRRRRR.",
+      "...KKKYYYYYYKK..",
+      "..KYYYYKYYKYYYK.",
+      "..KYYYYKYYKYYYK.",
+      "..KYYYYYYYYYYYK.",
+      "..KPPYYYYYYPPYK.",
+      "...KYYYYKKYYYK..",
+      "..BBKYYYYYYYYK..",
+      ".BGGBRRRRRRRR...",
+      ".BGGGRGRRRRGR...",
+      ".BGGBRRRRWRRR...",
+      ".BGGGRRWWWWWWR..",
+      "..BBBRRRRWRRR...",
+      "...RRRRRRRRRR...",
+      "..RRRR....RRRR..",
+      ".DDDD......DDDD.",
+      "YYYY........YYYY",
+      "OOOO........OOOO"
+    ];
+
+    // ジャンプポーズ (16x20)
+    const SPRITE_TURTLE_JUMP = [
+      "....WWWWWRRR....",
+      "...WWWWWRRRRR...",
+      "...WWWWWRRRRRRR.",
+      "...KKKYYYYYYKK..",
+      "..KYYYYKYYKYYYK.",
+      "..KYYYYKYYKYYYK.",
+      "..KYYYYYYYYYYYK.",
+      "..KPPYYYYYYPPYK.",
+      "...KYYYYKKYYYK..",
+      "..BBKYYYYYYYYYYK",
+      ".BGGBRRRRRRRRYYK",
+      ".BGGGRGRRRRGR...",
+      ".BGGBRRRRWRRR...",
+      ".BGGGRRWWWWWWR..",
+      "..BBBRRRRWRRR...",
+      "..RRRR....RRRR..",
+      ".DDDD......DDDD.",
+      "YYYY........YYYY",
+      "................",
+      "................"
+    ];
+
+    // 甲羅スピンポーズ (14x14) - 緑と茶色の甲羅＋赤い帽子のアクセント高速回転
+    const SPRITE_SHELL_SPIN_1 = [
+      "....BBBBBB....",
+      "..BBGGWWGGBB..",
+      ".BGGGGWWGGGGB.",
+      "BGGGGGGGGGGGGB",
+      "BGGGBBGGGBBGGB",
+      "BBBBBBBBBBBBBB",
+      "RRRRRRRRRRRRRR",
+      "BBBBBBBBBBBBBB",
+      "BGGGBBGGGBBGGB",
+      "BGGGGGGGGGGGGB",
+      ".BGGGGWWGGGGB.",
+      "..BBGGWWGGBB..",
+      "....BBBBBB....",
+      ".............."
+    ];
+
+    const SPRITE_SHELL_SPIN_2 = [
+      "....BBBBBB....",
+      "..BBGGGGGGGB..",
+      ".BGGGGBBGGGGB.",
+      "BGGGGGGGGGGGGB",
+      "BWWGGGGGGGGWWB",
+      "BBBBBBBBBBBBBB",
+      "WWWWWWWWWWWWWW",
+      "BBBBBBBBBBBBBB",
+      "BWWGGGGGGGGWWB",
+      "BGGGGGGGGGGGGB",
+      ".BGGGGBBGGGGB.",
+      "..BBGGGGGGGB..",
+      "....BBBBBB....",
+      ".............."
+    ];
+
+    // ドット絵行列描画ユーティリティ
+    function drawPixelMatrix(ctx, matrix, palette, x, y, pixelSize, flipX = false, tintOverride = null) {
+      const h = matrix.length;
+      const w = matrix[0].length;
+      for (let row = 0; row < h; row++) {
+        const line = matrix[row];
+        for (let col = 0; col < w; col++) {
+          const ch = line[col];
+          if (ch === '.' || !palette[ch]) continue;
+          ctx.fillStyle = tintOverride || palette[ch];
+          const drawCol = flipX ? (w - 1 - col) : col;
+          ctx.fillRect(
+            Math.floor(x + drawCol * pixelSize),
+            Math.floor(y + row * pixelSize),
+            Math.ceil(pixelSize),
+            Math.ceil(pixelSize)
+          );
+        }
+      }
+    }
+
+    // ============================================================================
+    // 3. ゲーム定数・ステージデータ定義
+    // ============================================================================
+    const LOGICAL_W = 480; // ファミコンワイド比率の内部解像度
+    const LOGICAL_H = 300;
+    const TILE = 20;       // 1タイル = 20x20px
+    const GRAVITY = 0.42;
+    const MAX_FALL_SPEED = 8.5;
+
+    // ステージテーマ設定
+    const STAGE_THEMES = [
+      {
+        id: 1,
+        name: "1-1 はじまりの花畑の森",
+        skyTop: "#4A90E2",
+        skyBottom: "#B8E4FF",
+        hillFar: "#6CC070",
+        hillNear: "#45A049",
+        groundTop: "#38B049",
+        groundDirt: "#9E5B2A",
+        groundDark: "#6E3B16",
+        bgm: "stage1"
+      },
+      {
+        id: 2,
+        name: "1-2 ゆうぐれの冒険の丘",
+        skyTop: "#D9534F",
+        skyBottom: "#F9B872",
+        hillFar: "#8C4A6E",
+        hillNear: "#5E3250",
+        groundTop: "#D97724",
+        groundDirt: "#7A3E1D",
+        groundDark: "#4F240D",
+        bgm: "stage2"
+      },
+      {
+        id: 3,
+        name: "1-3 大旗のせいなる森",
+        skyTop: "#2B5876",
+        skyBottom: "#85D8CE",
+        hillFar: "#4E9A7E",
+        hillNear: "#2F755C",
+        groundTop: "#2ECC71",
+        groundDirt: "#87532B",
+        groundDark: "#573216",
+        bgm: "stage3"
+      }
+    ];
+
+    /**
+     * 各ステージのマップを動的かつ決定論的に生成
+     * 穴（ピット）、浮遊足場、アイテム（花・木の実・Tバッジ）、敵（イタズラカラス、トゲトゲ虫、転がる岩）、
+     * そして終盤の「T」の赤い大旗を配置します。
+     */
+    function buildStageData(stageIndex) {
+      const lengthTiles = 135 + stageIndex * 18; // ステージが進むと少し長くなる
+      const groundMap = new Array(lengthTiles).fill(1); // 1=地面あり, 0=穴
+      const platforms = []; // { x, y, w, h, type: 'brick'|'wood'|'cloud' }
+      const items = [];     // { x, y, type: 'flower'|'nut'|'tbadge', collected: false, bobOffset }
+      const enemies = [];   // { x, y, vx, vy, type: 'bug'|'crow'|'rock', alive: true, baseY }
+      const decors = [];    // 背景の木・お花・岩・森の仲間シルエット
+
+      // スタート地点とゴール地点付近は必ず安全な地面にする
+      const safeStart = 12;
+      const goalTile = lengthTiles - 12;
+
+      // 穴の配置
+      const pitCandidates = stageIndex === 0
+        ? [24, 46, 72, 98]
+        : stageIndex === 1
+          ? [20, 38, 56, 78, 102, 124]
+          : [18, 34, 52, 68, 86, 106, 128, 145];
+
+      pitCandidates.forEach((pStart, idx) => {
+        if (pStart < goalTile - 8) {
+          const pitWidth = (stageIndex === 0) ? 2 : (idx % 2 === 0 ? 3 : 2);
+          for (let i = 0; i < pitWidth; i++) {
+            groundMap[pStart + i] = 0;
+          }
+          // 穴の上や手前にアシスト足場やアイテムを配置
+          platforms.push({
+            x: (pStart - 1) * TILE,
+            y: LOGICAL_H - TILE * 5,
+            w: TILE * (pitWidth + 2),
+            h: TILE * 0.8,
+            type: 'wood'
+          });
+          items.push({
+            x: (pStart + 0.5) * TILE,
+            y: LOGICAL_H - TILE * 6.5,
+            type: 'flower',
+            collected: false,
+            bob: idx
+          });
+        }
+      });
+
+      // セクションごとの足場・アイテム・敵配置
+      for (let t = safeStart; t < goalTile - 6; t += 7) {
+        const px = t * TILE;
+        const pattern = (t + stageIndex * 3) % 4;
+
+        if (pattern === 0) {
+          // 2段足場＋木の実＆花
+          platforms.push({ x: px, y: LOGICAL_H - TILE * 4.5, w: TILE * 3, h: TILE * 0.8, type: 'brick' });
+          platforms.push({ x: px + TILE * 3.5, y: LOGICAL_H - TILE * 7, w: TILE * 3, h: TILE * 0.8, type: 'wood' });
+          items.push({ x: px + TILE * 1, y: LOGICAL_H - TILE * 5.8, type: 'nut', collected: false, bob: t });
+          items.push({ x: px + TILE * 4.5, y: LOGICAL_H - TILE * 8.3, type: 'flower', collected: false, bob: t + 1 });
+        } else if (pattern === 1) {
+          // 地上にトゲトゲ虫＋上空に花アーチ
+          if (groundMap[t] === 1 && groundMap[t + 1] === 1) {
+            enemies.push({
+              x: px + 10,
+              y: LOGICAL_H - TILE * 2 - 18,
+              vx: -0.9 - stageIndex * 0.2,
+              vy: 0,
+              type: 'bug',
+              alive: true,
+              anim: 0
+            });
+          }
+          for (let k = 0; k < 3; k++) {
+            items.push({
+              x: px + k * 22,
+              y: LOGICAL_H - TILE * 4.5 - (k === 1 ? 14 : 0),
+              type: k === 1 ? 'flower' : 'nut',
+              collected: false,
+              bob: t + k
+            });
+          }
+        } else if (pattern === 2) {
+          // イタズラカラス（空中飛行敵）
+          enemies.push({
+            x: px + 20,
+            y: LOGICAL_H - TILE * 6,
+            vx: -1.3 - stageIndex * 0.25,
+            vy: 0,
+            type: 'crow',
+            alive: true,
+            baseY: LOGICAL_H - TILE * 6,
+            anim: t
+          });
+          platforms.push({ x: px, y: LOGICAL_H - TILE * 4, w: TILE * 4, h: TILE * 0.8, type: 'brick' });
+        } else {
+          // 転がる岩（甲羅スピンで弾き飛ばすと気持ちいい！）
+          if (groundMap[t] === 1 && groundMap[t + 2] === 1) {
+            enemies.push({
+              x: px + 15,
+              y: LOGICAL_H - TILE * 2 - 20,
+              vx: -1.4 - stageIndex * 0.2,
+              vy: 0,
+              type: 'rock',
+              alive: true,
+              anim: 0
+            });
+          }
+          items.push({ x: px + 10, y: LOGICAL_H - TILE * 3.5, type: 'nut', collected: false, bob: t });
+        }
+      }
+
+      // ステージ中盤と終盤前に無敵アイテム「Tバッジ」を配置！
+      const badgeSpots = [Math.floor(lengthTiles * 0.36), Math.floor(lengthTiles * 0.72)];
+      badgeSpots.forEach((bt, i) => {
+        platforms.push({ x: bt * TILE - 10, y: LOGICAL_H - TILE * 5, w: TILE * 2.5, h: TILE * 0.8, type: 'brick' });
+        items.push({
+          x: bt * TILE + 6,
+          y: LOGICAL_H - TILE * 6.5,
+          type: 'tbadge',
+          collected: false,
+          bob: i * 2
+        });
+      });
+
+      // 背景デコレーション（森の木・お花畑・岩）
+      for (let t = 2; t < lengthTiles - 2; t += 4) {
+        if (groundMap[t] === 1) {
+          decors.push({
+            x: t * TILE + (t % 3) * 6,
+            type: t % 8 === 0 ? 'tree' : (t % 4 === 0 ? 'flowers' : 'bush')
+          });
+        }
+      }
+
+      return {
+        lengthTiles,
+        widthPx: lengthTiles * TILE,
+        groundMap,
+        platforms,
+        items,
+        enemies,
+        decors,
+        goalX: goalTile * TILE,
+        goalY: LOGICAL_H - TILE * 2
+      };
+    }
+
+    // ============================================================================
+    // 4. メインゲームコントローラー＆ループ
+    // ============================================================================
+    class TurtleBoyGame {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.canvas.width = LOGICAL_W;
+        this.canvas.height = LOGICAL_H;
+
+        // ゲーム状態: 'TITLE' | 'STAGE_INTRO' | 'PLAYING' | 'STAGE_CLEAR' | 'GAME_OVER' | 'ALL_CLEAR'
+        this.state = 'TITLE';
+        this.paused = false;
+        this.frame = 0;
+
+        // プレイヤー進捗ステータス
+        this.stageIndex = 0;
+        this.score = 0;
+        this.highScore = parseInt(localStorage.getItem('turtleBoyHighScore') || '5000', 10);
+        this.lives = 3;
+        this.flowersCount = 0;
+        this.timeLeft = 300;
+        this.timerTick = 0;
+        this.stateTimer = 0;
+
+        // 入力状態
+        this.keys = {
+          left: false,
+          right: false,
+          up: false,
+          down: false,
+          jump: false,
+          spin: false
+        };
+        this.jumpPressedEdge = false;
+        this.spinPressedEdge = false;
+
+        // パーティクル・フローティングスコア表示
+        this.particles = [];
+        this.floatingTexts = [];
+
+        this.resetPlayer();
+        this.stage = buildStageData(0);
+        this.cameraX = 0;
+      }
+
+      resetPlayer() {
+        this.player = {
+          x: 48,
+          y: LOGICAL_H - TILE * 2 - 36,
+          w: 24,
+          h: 34,
+          vx: 0,
+          vy: 0,
+          facing: 1, // 1: 右, -1: 左
+          onGround: false,
+          crouching: false,
+          spinning: false,
+          spinTimer: 0,
+          spinCooldown: 0,
+          invincibleTimer: 0, // Tバッジ無敵時間
+          hurtTimer: 0,       // ダメージ後の無敵点滅
+          walkFrame: 0,
+          grabbingFlag: false,
+          flagSlideY: 0
+        };
+      }
+
+      startNewGame(startStage = 0) {
+        sound.init();
+        this.stageIndex = startStage;
+        this.score = 0;
+        this.lives = 3;
+        this.flowersCount = 0;
+        this.loadStage(this.stageIndex);
+      }
+
+      loadStage(idx) {
+        this.stageIndex = idx;
+        this.stage = buildStageData(idx);
+        this.resetPlayer();
+        this.cameraX = 0;
+        this.timeLeft = 300;
+        this.particles = [];
+        this.floatingTexts = [];
+        this.state = 'STAGE_INTRO';
+        this.stateTimer = 110; // 約1.8秒のステージタイトル表示
+        sound.stopBGM();
+      }
+
+      // --------------------------------------------------------------------------
+      // 入力ハンドリング
+      // --------------------------------------------------------------------------
+      setInput(action, isPressed) {
+        if (action === 'jump' && isPressed && !this.keys.jump) {
+          this.jumpPressedEdge = true;
+        }
+        if (action === 'spin' && isPressed && !this.keys.spin) {
+          this.spinPressedEdge = true;
+        }
+        this.keys[action] = isPressed;
+      }
+
+      handleStartAction() {
+        if (this.state === 'TITLE') {
+          this.startNewGame(0);
+        } else if (this.state === 'GAME_OVER' || this.state === 'ALL_CLEAR') {
+          this.state = 'TITLE';
+          sound.startBGM('title');
+        }
+      }
+
+      cycleTitleStage() {
+        if (this.state === 'TITLE') {
+          this.stageIndex = (this.stageIndex + 1) % STAGE_THEMES.length;
+          sound.sfxItem();
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // エフェクト・スコア加算ヘルパー
+      // --------------------------------------------------------------------------
+      addScore(pts, x = null, y = null, label = null) {
+        this.score += pts;
+        if (this.score > this.highScore) {
+          this.highScore = this.score;
+          localStorage.setItem('turtleBoyHighScore', String(this.highScore));
+        }
+        if (x !== null && y !== null) {
+          this.floatingTexts.push({
+            x,
+            y,
+            text: label || `+${pts}`,
+            life: 45,
+            color: label === '1UP!' ? '#4ADE80' : '#FFE066'
+          });
+        }
+      }
+
+      spawnParticles(x, y, color, count = 8, speed = 2.5) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+          const spd = speed * (0.5 + Math.random() * 0.8);
+          this.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 1.2,
+            color,
+            size: 3 + Math.floor(Math.random() * 3),
+            life: 22 + Math.floor(Math.random() * 12)
+          });
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // 更新ロジック (60FPS)
+      // --------------------------------------------------------------------------
+      update() {
+        this.frame++;
+        if (this.paused) return;
+
+        if (this.state === 'TITLE') {
+          // タイトル画面のデモアニメーション更新
+          return;
+        }
+
+        if (this.state === 'STAGE_INTRO') {
+          this.stateTimer--;
+          if (this.stateTimer <= 0) {
+            this.state = 'PLAYING';
+            sound.startBGM(STAGE_THEMES[this.stageIndex].bgm);
+          }
+          return;
+        }
+
+        if (this.state === 'STAGE_CLEAR') {
+          this.updateStageClear();
+          return;
+        }
+
+        if (this.state === 'GAME_OVER' || this.state === 'ALL_CLEAR') {
+          this.updateParticlesAndTexts();
+          return;
+        }
+
+        // --- PLAYING 状態 ---
+        this.updateTimer();
+        this.updatePlayer();
+        this.updateEnemies();
+        this.updateItems();
+        this.updateParticlesAndTexts();
+
+        // カメラ追従（スムーズスクロール、後戻りは少し余裕を持たせる）
+        const targetCam = this.player.x - LOGICAL_W * 0.35;
+        this.cameraX = Math.max(0, Math.min(this.stage.widthPx - LOGICAL_W, targetCam));
+
+        // エッジ入力リセット
+        this.jumpPressedEdge = false;
+        this.spinPressedEdge = false;
+      }
+
+      updateTimer() {
+        this.timerTick++;
+        if (this.timerTick >= 45) {
+          this.timerTick = 0;
+          this.timeLeft--;
+          if (this.timeLeft <= 0) {
+            this.damagePlayer(true);
+          }
+        }
+      }
+
+      updatePlayer() {
+        const p = this.player;
+        const isInvincible = p.invincibleTimer > 0;
+        const speedMult = isInvincible ? 1.32 : 1.0;
+
+        if (p.invincibleTimer > 0) {
+          p.invincibleTimer--;
+          if (p.invincibleTimer === 0 && this.state === 'PLAYING') {
+            sound.startBGM(STAGE_THEMES[this.stageIndex].bgm);
+          }
+        }
+        if (p.hurtTimer > 0) p.hurtTimer--;
+        if (p.spinCooldown > 0) p.spinCooldown--;
+
+        // --- 甲羅スピン発動チェック ---
+        // Bボタン(X/Shift)を押す、またはしゃがみ＋アクションで高速回転アタック！
+        if (this.spinPressedEdge && !p.spinning && p.spinCooldown <= 0) {
+          p.spinning = true;
+          p.spinTimer = 34; // 約0.56秒間高速回転突進
+          p.spinCooldown = 42;
+          p.vx = p.facing * 5.2 * speedMult;
+          if (!p.onGround) {
+            p.vy = Math.min(p.vy, -1.5); // 空中スピンで少し浮く
+          }
+          sound.sfxSpin();
+          this.spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#38A849', 8, 2.5);
+        }
+
+        if (p.spinning) {
+          p.spinTimer--;
+          // スピン中は左右微調整可能
+          if (this.keys.left) p.vx -= 0.15;
+          if (this.keys.right) p.vx += 0.15;
+          p.vx = Math.max(-5.8 * speedMult, Math.min(5.8 * speedMult, p.vx));
+
+          if (this.frame % 3 === 0) {
+            this.spawnParticles(p.x + p.w / 2, p.y + p.h - 4, '#A7F3D0', 2, 1.2);
+          }
+          if (p.spinTimer <= 0) {
+            p.spinning = false;
+          }
+        } else {
+          // 通常移動
+          p.crouching = this.keys.down && p.onGround;
+          const accel = p.onGround ? 0.35 : 0.24;
+          const maxSpd = (p.crouching ? 1.0 : 2.8) * speedMult;
+
+          if (this.keys.left) {
+            p.vx -= accel;
+            p.facing = -1;
+          } else if (this.keys.right) {
+            p.vx += accel;
+            p.facing = 1;
+          } else {
+            p.vx *= p.onGround ? 0.78 : 0.92;
+            if (Math.abs(p.vx) < 0.08) p.vx = 0;
+          }
+          p.vx = Math.max(-maxSpd, Math.min(maxSpd, p.vx));
+        }
+
+        // ジャンプ処理
+        if ((this.jumpPressedEdge || (this.keys.up && p.onGround)) && p.onGround) {
+          p.vy = -8.4;
+          p.onGround = false;
+          p.crouching = false;
+          sound.sfxJump();
+          this.spawnParticles(p.x + p.w / 2, p.y + p.h, '#FFFFFF', 5, 1.5);
+        }
+
+        // 可変ジャンプ高さ（ボタンを早く離すと小ジャンプ）
+        if (!this.keys.jump && !this.keys.up && p.vy < -3.2) {
+          p.vy *= 0.85;
+        }
+
+        // 重力適用
+        p.vy = Math.min(MAX_FALL_SPEED, p.vy + GRAVITY);
+
+        // X方向移動＆壁判定
+        p.x += p.vx;
+        if (p.x < this.cameraX) {
+          p.x = this.cameraX;
+          p.vx = 0;
+        }
+
+        // Y方向移動＆床・足場コリジョン
+        const prevBottom = p.y + p.h;
+        p.y += p.vy;
+        p.onGround = false;
+
+        // 1) 地上タイル判定
+        const groundY = LOGICAL_H - TILE * 2;
+        if (p.vy >= 0 && prevBottom <= groundY + 8 && p.y + p.h >= groundY) {
+          // 足元の左右どちらかに地面タイルがあるか確認
+          const leftTile = Math.floor((p.x + 4) / TILE);
+          const rightTile = Math.floor((p.x + p.w - 4) / TILE);
+          const hasGround =
+            (this.stage.groundMap[leftTile] === 1) ||
+            (this.stage.groundMap[rightTile] === 1);
+
+          if (hasGround) {
+            p.y = groundY - p.h;
+            p.vy = 0;
+            p.onGround = true;
+          }
+        }
+
+        // 2) 浮遊足場判定（上から乗れるワンウェイプラットフォーム）
+        if (p.vy >= 0) {
+          for (const plat of this.stage.platforms) {
+            const withinX = (p.x + p.w - 4 > plat.x) && (p.x + 4 < plat.x + plat.w);
+            if (withinX && prevBottom <= plat.y + 6 && p.y + p.h >= plat.y) {
+              p.y = plat.y - p.h;
+              p.vy = 0;
+              p.onGround = true;
+              break;
+            }
+          }
+        }
+
+        // 歩行アニメーションカウンタ
+        if (p.onGround && Math.abs(p.vx) > 0.25) {
+          p.walkFrame += Math.abs(p.vx) * 0.12;
+        } else {
+          p.walkFrame = 0;
+        }
+
+        // 穴落下判定
+        if (p.y > LOGICAL_H + 20) {
+          this.damagePlayer(true);
+          return;
+        }
+
+        // --- ゴール「T」の赤い大旗 判定 ---
+        if (p.x + p.w >= this.stage.goalX - 4) {
+          this.triggerStageClear();
+        }
+      }
+
+      updateEnemies() {
+        const p = this.player;
+        for (const e of this.stage.enemies) {
+          if (!e.alive) continue;
+
+          // 画面外の遠すぎる敵はスリープ
+          if (Math.abs(e.x - p.x) > LOGICAL_W * 1.3) continue;
+
+          e.anim += 0.12;
+
+          if (e.type === 'crow') {
+            // イタズラカラス：波打ちながら飛行
+            e.x += e.vx;
+            e.y = e.baseY + Math.sin(e.anim * 0.7) * 16;
+          } else {
+            // トゲトゲ虫・転がる岩：地上歩行＆穴の手前で折り返し（岩はそのまま転がる）
+            e.x += e.vx;
+            if (e.type === 'bug') {
+              const aheadTile = Math.floor((e.x + (e.vx < 0 ? -2 : 20)) / TILE);
+              if (this.stage.groundMap[aheadTile] === 0) {
+                e.vx *= -1;
+              }
+            }
+          }
+
+          // プレイヤーとの当たり判定 (AABB)
+          const ex = e.x + 2, ey = e.y + 2, ew = 16, eh = 16;
+          const hit =
+            p.x + 3 < ex + ew &&
+            p.x + p.w - 3 > ex &&
+            p.y + 3 < ey + eh &&
+            p.y + p.h - 2 > ey;
+
+          if (hit) {
+            // 1) Tバッジ無敵中、または「甲羅スピン」アタック中は敵を豪快に弾き飛ばす！
+            if (p.invincibleTimer > 0 || p.spinning) {
+              e.alive = false;
+              sound.sfxSmash();
+              this.addScore(300, e.x, e.y - 8, '300!');
+              this.spawnParticles(e.x + 10, e.y + 10, '#FF9F1C', 12, 3.2);
+              continue;
+            }
+
+            // 2) 上からの踏みつけ判定（転がる岩以外）
+            const isStomp = p.vy > 0 && (p.y + p.h - p.vy) <= ey + 10;
+            if (isStomp && e.type !== 'rock') {
+              e.alive = false;
+              p.vy = -6.4; // 踏みつけバウンド
+              sound.sfxStomp();
+              this.addScore(200, e.x, e.y - 8, '+200');
+              this.spawnParticles(e.x + 10, e.y + 10, '#FFFFFF', 9, 2.4);
+            } else if (p.hurtTimer <= 0) {
+              // ダメージを受ける
+              this.damagePlayer(false);
+            }
+          }
+        }
+      }
+
+      updateItems() {
+        const p = this.player;
+        for (const item of this.stage.items) {
+          if (item.collected) continue;
+          const iy = item.y + Math.sin(this.frame * 0.08 + item.bob) * 3;
+          const hit =
+            p.x < item.x + 16 &&
+            p.x + p.w > item.x &&
+            p.y < iy + 16 &&
+            p.y + p.h > iy;
+
+          if (hit) {
+            item.collected = true;
+            if (item.type === 'flower') {
+              this.flowersCount++;
+              sound.sfxItem();
+              this.addScore(150, item.x, iy - 6, '+150');
+              this.spawnParticles(item.x + 8, iy + 8, '#FF6B9D', 8, 2.0);
+              // 花を15個集めると1UP！
+              if (this.flowersCount % 15 === 0) {
+                this.lives++;
+                sound.sfx1Up();
+                this.addScore(1000, p.x, p.y - 16, '1UP!');
+              }
+            } else if (item.type === 'nut') {
+              sound.sfxItem();
+              this.addScore(100, item.x, iy - 6, '+100');
+              this.spawnParticles(item.x + 8, iy + 8, '#FBBF24', 6, 1.8);
+            } else if (item.type === 'tbadge') {
+              // Tバッジ：一定時間無敵＆スピードアップ！
+              p.invincibleTimer = 480; // 8秒間無敵
+              p.spinning = true;
+              p.spinTimer = 45;
+              sound.sfxPowerUp();
+              sound.startBGM('invincible');
+              this.addScore(500, item.x, iy - 10, 'T-POWER!!');
+              this.spawnParticles(item.x + 8, iy + 8, '#EF4444', 16, 3.5);
+            }
+          }
+        }
+      }
+
+      damagePlayer(isInstantPit) {
+        if (!isInstantPit && (this.player.hurtTimer > 0 || this.player.invincibleTimer > 0)) {
+          return;
+        }
+        sound.sfxHurt();
+        this.spawnParticles(this.player.x + 12, this.player.y + 16, '#EF4444', 14, 3.0);
+        this.lives--;
+
+        if (this.lives <= 0) {
+          this.lives = 0;
+          this.state = 'GAME_OVER';
+          sound.sfxGameOver();
+        } else if (isInstantPit) {
+          // 穴に落ちた場合はステージ頭から再スタート
+          this.loadStage(this.stageIndex);
+        } else {
+          // 敵に当たった場合はノックバック＋無敵点滅
+          this.player.hurtTimer = 95;
+          this.player.vy = -5.2;
+          this.player.vx = -this.player.facing * 2.5;
+          this.player.spinning = false;
+        }
+      }
+
+      triggerStageClear() {
+        if (this.state === 'STAGE_CLEAR') return;
+        this.state = 'STAGE_CLEAR';
+        this.stateTimer = 175;
+        this.player.x = this.stage.goalX - 10;
+        this.player.vx = 0;
+        this.player.vy = 0;
+        this.player.spinning = false;
+        this.player.grabbingFlag = true;
+
+        // 旗の高さに応じたボーナス
+        const heightBonus = Math.max(200, Math.floor((LOGICAL_H - this.player.y) * 5));
+        const timeBonus = this.timeLeft * 10;
+        this.addScore(heightBonus + timeBonus, this.player.x, this.player.y - 12, `CLEAR +${heightBonus + timeBonus}`);
+
+        sound.sfxFlagPole();
+        setTimeout(() => {
+          if (this.state === 'STAGE_CLEAR') sound.sfxStageClear();
+        }, 420);
+
+        this.spawnParticles(this.stage.goalX + 16, this.player.y, '#FFE066', 20, 3.5);
+      }
+
+      updateStageClear() {
+        this.updateParticlesAndTexts();
+        const groundY = LOGICAL_H - TILE * 2 - this.player.h;
+        if (this.player.y < groundY) {
+          this.player.y = Math.min(groundY, this.player.y + 2.4);
+        } else {
+          this.player.grabbingFlag = false;
+          this.player.facing = 1;
+        }
+
+        this.stateTimer--;
+        if (this.stateTimer <= 0) {
+          if (this.stageIndex + 1 < STAGE_THEMES.length) {
+            this.loadStage(this.stageIndex + 1);
+          } else {
+            this.state = 'ALL_CLEAR';
+            sound.startBGM('title');
+          }
+        }
+      }
+
+      updateParticlesAndTexts() {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const pt = this.particles[i];
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vy += 0.14;
+          pt.life--;
+          if (pt.life <= 0) this.particles.splice(i, 1);
+        }
+        for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = this.floatingTexts[i];
+          ft.y -= 0.55;
+          ft.life--;
+          if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+        }
+      }
+
+      // ==========================================================================
+      // 5. ドット絵レンダリングパイプライン
+      // ==========================================================================
+      render() {
+        const ctx = this.ctx;
+        ctx.imageSmoothingEnabled = false;
+
+        if (this.state === 'TITLE') {
+          this.renderTitleScreen(ctx);
+          return;
+        }
+
+        if (this.state === 'STAGE_INTRO') {
+          this.renderStageIntro(ctx);
+          return;
+        }
+
+        if (this.state === 'ALL_CLEAR') {
+          this.renderAllClearScreen(ctx);
+          return;
+        }
+
+        // ゲームプレイ画面描画
+        const theme = STAGE_THEMES[this.stageIndex];
+        this.renderBackground(ctx, theme);
+        this.renderStageTiles(ctx, theme);
+        this.renderGoalFlag(ctx);
+        this.renderItems(ctx);
+        this.renderEnemies(ctx);
+        this.renderPlayer(ctx);
+        this.renderParticlesAndTexts(ctx);
+        this.renderHUD(ctx);
+
+        if (this.state === 'STAGE_CLEAR') {
+          this.renderStageClearBanner(ctx);
+        } else if (this.state === 'GAME_OVER') {
+          this.renderGameOverOverlay(ctx);
+        } else if (this.paused) {
+          this.renderPauseOverlay(ctx);
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // 背景（空・太陽・雲・遠景の山・森の木々・お花畑）
+      // --------------------------------------------------------------------------
+      renderBackground(ctx, theme) {
+        // 空グラデーション（ピクセル階段風バンド）
+        const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+        grad.addColorStop(0, theme.skyTop);
+        grad.addColorStop(1, theme.skyBottom);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // 太陽 / 夕日
+        ctx.fillStyle = this.stageIndex === 1 ? '#FF5E3A' : '#FFF3B0';
+        ctx.beginPath();
+        ctx.arc(390, this.stageIndex === 1 ? 135 : 55, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        // ドット絵の雲（パララックス移動）
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        for (let i = 0; i < 6; i++) {
+          const cx = ((i * 140 - this.cameraX * 0.15) % (LOGICAL_W + 140) + (LOGICAL_W + 140)) % (LOGICAL_W + 140) - 60;
+          const cy = 32 + (i % 3) * 22;
+          ctx.fillRect(cx + 8, cy, 32, 10);
+          ctx.fillRect(cx, cy + 6, 48, 10);
+        }
+
+        // 遠景の丘
+        ctx.fillStyle = theme.hillFar;
+        for (let i = -1; i < 6; i++) {
+          const hx = i * 130 - (this.cameraX * 0.25) % 130;
+          ctx.beginPath();
+          ctx.arc(hx + 65, LOGICAL_H - TILE * 2, 72, Math.PI, 0);
+          ctx.fill();
+        }
+
+        // 近景の丘
+        ctx.fillStyle = theme.hillNear;
+        for (let i = -1; i < 7; i++) {
+          const hx = i * 100 - (this.cameraX * 0.45) % 100;
+          ctx.beginPath();
+          ctx.arc(hx + 50, LOGICAL_H - TILE * 2, 48, Math.PI, 0);
+          ctx.fill();
+        }
+
+        // ステージ内の森の木・お花畑デコレーション
+        for (const d of this.stage.decors) {
+          const sx = Math.floor(d.x - this.cameraX);
+          if (sx < -40 || sx > LOGICAL_W + 40) continue;
+          const baseY = LOGICAL_H - TILE * 2;
+
+          if (d.type === 'tree') {
+            // 木の幹
+            ctx.fillStyle = '#6E3B16';
+            ctx.fillRect(sx + 10, baseY - 38, 10, 38);
+            // 葉っぱ（3段ドット）
+            ctx.fillStyle = '#227C37';
+            ctx.fillRect(sx - 2, baseY - 56, 34, 22);
+            ctx.fillStyle = '#38B049';
+            ctx.fillRect(sx + 2, baseY - 68, 26, 18);
+            ctx.fillStyle = '#6EE787';
+            ctx.fillRect(sx + 8, baseY - 74, 14, 10);
+          } else if (d.type === 'flowers') {
+            // カラフルなお花畑（画像の雰囲気を再現）
+            const colors = ['#FF6B9D', '#FFD93B', '#FFFFFF', '#A78BFA'];
+            for (let f = 0; f < 4; f++) {
+              ctx.fillStyle = '#2D8A3E';
+              ctx.fillRect(sx + f * 8 + 2, baseY - 6, 2, 6);
+              ctx.fillStyle = colors[f];
+              ctx.fillRect(sx + f * 8, baseY - 10, 6, 5);
+            }
+          } else {
+            // 茂み
+            ctx.fillStyle = '#2D8A3E';
+            ctx.fillRect(sx, baseY - 10, 24, 10);
+            ctx.fillStyle = '#4ADE80';
+            ctx.fillRect(sx + 4, baseY - 14, 16, 6);
+          }
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // 地面タイル＆浮遊足場
+      // --------------------------------------------------------------------------
+      renderStageTiles(ctx, theme) {
+        const startTile = Math.max(0, Math.floor(this.cameraX / TILE) - 1);
+        const endTile = Math.min(this.stage.lengthTiles, startTile + Math.ceil(LOGICAL_W / TILE) + 3);
+        const groundY = LOGICAL_H - TILE * 2;
+
+        for (let t = startTile; t < endTile; t++) {
+          if (this.stage.groundMap[t] === 1) {
+            const x = Math.floor(t * TILE - this.cameraX);
+            // 草むら上面
+            ctx.fillStyle = theme.groundTop;
+            ctx.fillRect(x, groundY, TILE, 7);
+            ctx.fillStyle = '#86EFAC';
+            ctx.fillRect(x + 2, groundY, TILE - 4, 2);
+
+            // 土ブロック
+            ctx.fillStyle = theme.groundDirt;
+            ctx.fillRect(x, groundY + 7, TILE, TILE * 2 - 7);
+
+            // レトロブロック模様
+            ctx.fillStyle = theme.groundDark;
+            ctx.fillRect(x + 3, groundY + 11, 5, 5);
+            ctx.fillRect(x + 12, groundY + 22, 6, 6);
+            ctx.fillRect(x, groundY + 7, 1, TILE * 2 - 7);
+          }
+        }
+
+        // 浮遊足場
+        for (const plat of this.stage.platforms) {
+          const sx = Math.floor(plat.x - this.cameraX);
+          if (sx + plat.w < 0 || sx > LOGICAL_W) continue;
+
+          if (plat.type === 'brick') {
+            ctx.fillStyle = '#C84C0C';
+            ctx.fillRect(sx, plat.y, plat.w, plat.h);
+            ctx.fillStyle = '#FCA044';
+            ctx.fillRect(sx + 1, plat.y + 1, plat.w - 2, 3);
+            ctx.strokeStyle = '#4A1800';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(sx + 0.5, plat.y + 0.5, plat.w - 1, plat.h - 1);
+          } else {
+            // 丸太の足場
+            ctx.fillStyle = '#8B5A2B';
+            ctx.fillRect(sx, plat.y, plat.w, plat.h);
+            ctx.fillStyle = '#D29B63';
+            ctx.fillRect(sx + 2, plat.y + 2, plat.w - 4, 4);
+            ctx.fillStyle = '#4E2E12';
+            ctx.fillRect(sx, plat.y + plat.h - 3, plat.w, 3);
+          }
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // ゴール地点：画像の「T」と書かれた赤い大きな旗＆岩場
+      // --------------------------------------------------------------------------
+      renderGoalFlag(ctx) {
+        const gx = Math.floor(this.stage.goalX - this.cameraX);
+        if (gx < -80 || gx > LOGICAL_W + 80) return;
+
+        const baseY = LOGICAL_H - TILE * 2;
+        const poleTopY = baseY - 155;
+
+        // 苔むした岩場台座（画像の足元の岩を再現）
+        ctx.fillStyle = '#6B7280';
+        ctx.fillRect(gx - 14, baseY - 12, 44, 12);
+        ctx.fillStyle = '#4ADE80';
+        ctx.fillRect(gx - 12, baseY - 14, 40, 4);
+
+        // 木のポール
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(gx + 6, poleTopY, 5, baseY - poleTopY - 12);
+        // ポール先端の金の玉
+        ctx.fillStyle = '#FACC15';
+        ctx.fillRect(gx + 4, poleTopY - 6, 9, 7);
+
+        // 風になびく赤い大きな旗（中央に白い「T」のマーク！）
+        const wave = Math.sin(this.frame * 0.12) * 2.5;
+        const flagX = gx + 11;
+        const flagY = this.player.grabbingFlag
+          ? Math.max(poleTopY + 4, Math.min(baseY - 62, this.player.y - 6))
+          : poleTopY + 4;
+
+        // 赤い旗本体
+        ctx.fillStyle = '#E62E25';
+        ctx.fillRect(flagX, flagY, 34, 42);
+        ctx.fillRect(flagX + 34, flagY + wave, 22, 40);
+        // 影の立体感
+        ctx.fillStyle = '#B91C1C';
+        ctx.fillRect(flagX, flagY + 36, 34, 6);
+        ctx.fillRect(flagX + 34, flagY + 34 + wave, 22, 6);
+
+        // 旗中央の大きな白い「T」マーク
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(flagX + 14, flagY + 8, 26, 7);  // Tの横棒
+        ctx.fillRect(flagX + 23, flagY + 15, 8, 20); // Tの縦棒
+      }
+
+      // --------------------------------------------------------------------------
+      // アイテム描画（花・木の実・Tバッジ）
+      // --------------------------------------------------------------------------
+      renderItems(ctx) {
+        for (const item of this.stage.items) {
+          if (item.collected) continue;
+          const sx = Math.floor(item.x - this.cameraX);
+          if (sx < -24 || sx > LOGICAL_W + 24) continue;
+          const sy = Math.floor(item.y + Math.sin(this.frame * 0.08 + item.bob) * 3);
+
+          if (item.type === 'flower') {
+            // 可愛い花（スコア＆15個で1UP）
+            ctx.fillStyle = '#FF6B9D';
+            ctx.fillRect(sx + 2, sy, 12, 12);
+            ctx.fillRect(sx, sy + 2, 16, 8);
+            ctx.fillStyle = '#FFE066';
+            ctx.fillRect(sx + 5, sy + 3, 6, 6);
+            ctx.fillStyle = '#22C55E';
+            ctx.fillRect(sx + 7, sy + 12, 2, 5);
+          } else if (item.type === 'nut') {
+            // 森の木の実（どんぐり風）
+            ctx.fillStyle = '#78350F';
+            ctx.fillRect(sx + 3, sy + 1, 10, 5);
+            ctx.fillStyle = '#D97706';
+            ctx.fillRect(sx + 4, sy + 6, 8, 9);
+            ctx.fillStyle = '#FDE68A';
+            ctx.fillRect(sx + 5, sy + 7, 3, 4);
+          } else if (item.type === 'tbadge') {
+            // 無敵＆スピードアップ「Tバッジ」
+            const blink = Math.floor(this.frame / 4) % 2 === 0;
+            ctx.fillStyle = blink ? '#EF4444' : '#F59E0B';
+            ctx.fillRect(sx + 1, sy + 1, 16, 16);
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(sx + 1, sy + 1, 16, 16);
+            // 白い「T」
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(sx + 4, sy + 4, 10, 3);
+            ctx.fillRect(sx + 7, sy + 7, 4, 7);
+          }
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // 敵キャラクター描画（イタズラカラス、トゲトゲ虫、転がる岩）
+      // --------------------------------------------------------------------------
+      renderEnemies(ctx) {
+        for (const e of this.stage.enemies) {
+          if (!e.alive) continue;
+          const sx = Math.floor(e.x - this.cameraX);
+          if (sx < -30 || sx > LOGICAL_W + 30) continue;
+          const sy = Math.floor(e.y);
+          const wingUp = Math.floor(e.anim) % 2 === 0;
+
+          if (e.type === 'crow') {
+            // イタズラカラス
+            ctx.fillStyle = '#1E1B4B';
+            ctx.fillRect(sx + 3, sy + 5, 14, 10);
+            // 翼
+            ctx.fillStyle = '#312E81';
+            if (wingUp) {
+              ctx.fillRect(sx + 5, sy, 10, 6);
+            } else {
+              ctx.fillRect(sx + 5, sy + 13, 10, 6);
+            }
+            // くちばし＆目
+            ctx.fillStyle = '#F59E0B';
+            ctx.fillRect(sx - 2, sy + 7, 5, 4);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(sx + 4, sy + 6, 3, 3);
+          } else if (e.type === 'bug') {
+            // トゲトゲ虫
+            ctx.fillStyle = '#7E22CE';
+            ctx.fillRect(sx + 2, sy + 6, 16, 10);
+            // 背中のトゲ
+            ctx.fillStyle = '#FACC15';
+            ctx.fillRect(sx + 4, sy + 2, 3, 4);
+            ctx.fillRect(sx + 9, sy + 1, 3, 5);
+            ctx.fillRect(sx + 14, sy + 2, 3, 4);
+            // 目＆足
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(sx + 3, sy + 8, 3, 3);
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(sx + (wingUp ? 3 : 5), sy + 16, 4, 3);
+            ctx.fillRect(sx + (wingUp ? 13 : 11), sy + 16, 4, 3);
+          } else if (e.type === 'rock') {
+            // 転がる岩
+            ctx.fillStyle = '#6B7280';
+            ctx.fillRect(sx + 2, sy + 2, 16, 16);
+            ctx.fillStyle = '#9CA3AF';
+            ctx.fillRect(sx + 4, sy + 4, 6, 6);
+            ctx.fillStyle = '#374151';
+            const rot = Math.floor(e.anim * 2) % 2;
+            ctx.fillRect(sx + (rot ? 11 : 5), sy + 11, 5, 5);
+          }
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // 主人公「タートル坊や」ドット絵描画
+      // --------------------------------------------------------------------------
+      renderPlayer(ctx) {
+        const p = this.player;
+        // ダメージ後の無敵点滅
+        if (p.hurtTimer > 0 && Math.floor(this.frame / 3) % 2 === 0) return;
+
+        const sx = Math.floor(p.x - this.cameraX);
+        const sy = Math.floor(p.y);
+        const flipX = p.facing === -1;
+
+        // Tバッジ無敵中のオーラ＆虹色フラッシュ
+        let tint = null;
+        if (p.invincibleTimer > 0) {
+          const rainbow = [null, '#FFF066', '#FF99AC', '#A7F3D0'];
+          tint = rainbow[Math.floor(this.frame / 3) % rainbow.length];
+          ctx.fillStyle = 'rgba(255, 230, 102, 0.32)';
+          ctx.beginPath();
+          ctx.arc(sx + p.w / 2, sy + p.h / 2, 21, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 甲羅スピン中（高速回転アタック！）
+        if (p.spinning) {
+          const spinSprite = Math.floor(this.frame / 2) % 2 === 0
+            ? SPRITE_SHELL_SPIN_1
+            : SPRITE_SHELL_SPIN_2;
+          drawPixelMatrix(ctx, spinSprite, TURTLE_PALETTE, sx - 2, sy + 6, 2.0, flipX, tint);
+          return;
+        }
+
+        // 通常ポーズ選択
+        let sprite = SPRITE_TURTLE_IDLE;
+        if (!p.onGround || p.grabbingFlag) {
+          sprite = SPRITE_TURTLE_JUMP;
+        } else if (Math.abs(p.vx) > 0.25) {
+          sprite = Math.floor(p.walkFrame) % 2 === 0 ? SPRITE_TURTLE_WALK : SPRITE_TURTLE_IDLE;
+        }
+
+        const scaleX = 1.75;
+        const scaleY = p.crouching ? 1.35 : 1.75;
+        const offsetY = p.crouching ? 8 : 0;
+
+        // ピクセルマトリクスを描画
+        const h = sprite.length;
+        const w = sprite[0].length;
+        for (let row = 0; row < h; row++) {
+          const line = sprite[row];
+          for (let col = 0; col < w; col++) {
+            const ch = line[col];
+            if (ch === '.' || !TURTLE_PALETTE[ch]) continue;
+            ctx.fillStyle = tint || TURTLE_PALETTE[ch];
+            const drawCol = flipX ? (w - 1 - col) : col;
+            ctx.fillRect(
+              Math.floor(sx - 2 + drawCol * scaleX),
+              Math.floor(sy + offsetY + row * scaleY),
+              Math.ceil(scaleX),
+              Math.ceil(scaleY)
+            );
+          }
+        }
+      }
+
+      renderParticlesAndTexts(ctx) {
+        for (const pt of this.particles) {
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(Math.floor(pt.x - this.cameraX), Math.floor(pt.y), pt.size, pt.size);
+        }
+        ctx.font = 'bold 11px "DotGothic16", monospace';
+        ctx.textAlign = 'center';
+        for (const ft of this.floatingTexts) {
+          const tx = Math.floor(ft.x - this.cameraX);
+          const ty = Math.floor(ft.y);
+          ctx.fillStyle = '#000000';
+          ctx.fillText(ft.text, tx + 1, ty + 1);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, tx, ty);
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // ファミコン風 上部ステータスHUD
+      // --------------------------------------------------------------------------
+      renderHUD(ctx) {
+        // 半透明黒バーでくっきり視認性を確保
+        ctx.fillStyle = 'rgba(12, 14, 22, 0.72)';
+        ctx.fillRect(0, 0, LOGICAL_W, 28);
+
+        ctx.font = 'bold 11px "DotGothic16", monospace';
+        ctx.textAlign = 'left';
+
+        // 1. 残機（タートル坊やミニアイコン × 残機数）
+        drawPixelMatrix(ctx, SPRITE_TURTLE_IDLE.slice(0, 10), TURTLE_PALETTE, 8, 4, 1.4, false);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(`×${this.lives}`, 32, 18);
+
+        // 2. 花カウント
+        ctx.fillStyle = '#FF6B9D';
+        ctx.fillRect(66, 8, 9, 9);
+        ctx.fillStyle = '#FFE066';
+        ctx.fillRect(69, 11, 3, 3);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(`×${String(this.flowersCount).padStart(2, '0')}`, 78, 18);
+
+        // 3. スコア
+        ctx.fillStyle = '#FDE047';
+        ctx.fillText(`SCORE ${String(this.score).padStart(6, '0')}`, 130, 18);
+
+        // 4. ステージ名
+        ctx.fillStyle = '#93C5FD';
+        ctx.fillText(`STAGE 1-${this.stageIndex + 1}`, 275, 18);
+
+        // 5. タイム表示
+        ctx.fillStyle = this.timeLeft <= 50 ? '#F87171' : '#FFFFFF';
+        ctx.textAlign = 'right';
+        ctx.fillText(`TIME ${String(this.timeLeft).padStart(3, '0')}`, LOGICAL_W - 10, 18);
+
+        // 無敵ゲージ（Tバッジ発動中）
+        if (this.player.invincibleTimer > 0) {
+          const ratio = this.player.invincibleTimer / 480;
+          ctx.fillStyle = '#EF4444';
+          ctx.fillRect(130, 23, Math.floor(110 * ratio), 3);
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // タイトル画面（画像の世界観を再現した豪華ドット絵タイトル）
+      // --------------------------------------------------------------------------
+      renderTitleScreen(ctx) {
+        // 明るい森の背景
+        const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+        grad.addColorStop(0, '#3B82F6');
+        grad.addColorStop(1, '#BAE6FD');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // 遠景の緑の山と木々
+        ctx.fillStyle = '#4ADE80';
+        ctx.beginPath();
+        ctx.arc(110, 260, 120, Math.PI, 0);
+        ctx.arc(360, 260, 140, Math.PI, 0);
+        ctx.fill();
+
+        // 地面とお花畑
+        ctx.fillStyle = '#22C55E';
+        ctx.fillRect(0, 248, LOGICAL_W, 52);
+        ctx.fillStyle = '#854D0E';
+        ctx.fillRect(0, 262, LOGICAL_W, 38);
+
+        // お花畑ドット
+        const flowerCols = ['#FF6B9D', '#FACC15', '#FFFFFF', '#C084FC'];
+        for (let i = 0; i < 24; i++) {
+          ctx.fillStyle = flowerCols[i % flowerCols.length];
+          ctx.fillRect(14 + i * 20, 243 + (i % 2) * 3, 6, 5);
+        }
+
+        // 中央の岩場＆赤い「T」の大きな旗
+        ctx.fillStyle = '#6B7280';
+        ctx.fillRect(195, 234, 90, 16);
+        ctx.fillStyle = '#4ADE80';
+        ctx.fillRect(200, 231, 80, 4);
+
+        // 大きな赤い「T」の旗
+        const wave = Math.sin(this.frame * 0.1) * 3;
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(206, 118, 5, 116);
+        ctx.fillStyle = '#E62E25';
+        ctx.fillRect(211, 120, 44, 48);
+        ctx.fillRect(255, 120 + wave, 26, 46);
+        // 白い「T」
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(228, 130, 30, 8);
+        ctx.fillRect(239, 138, 9, 22);
+
+        // 岩の上に立つタートル坊や（アニメーション）
+        const bounce = Math.abs(Math.sin(this.frame * 0.08)) * 4;
+        const sprite = Math.floor(this.frame / 18) % 2 === 0 ? SPRITE_TURTLE_IDLE : SPRITE_TURTLE_JUMP;
+        drawPixelMatrix(ctx, sprite, TURTLE_PALETTE, 222, 174 - bounce, 2.9, false);
+
+        // 森の仲間たち（ウサギ・クマ・小鳥のドット絵シルエット）
+        // 左のクマさん
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(148, 206, 26, 42);
+        ctx.fillRect(146, 200, 8, 8);
+        ctx.fillRect(168, 200, 8, 8);
+        ctx.fillStyle = '#FDE68A';
+        ctx.fillRect(156, 214, 10, 8);
+        // 右の白ウサギさん
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(306, 222, 18, 26);
+        ctx.fillRect(308, 208, 4, 14);
+        ctx.fillRect(318, 208, 4, 14);
+        ctx.fillStyle = '#FF758F';
+        ctx.fillRect(308, 228, 3, 3);
+
+        // タイトルロゴパネル（レトロ枠）
+        ctx.fillStyle = 'rgba(20, 20, 30, 0.86)';
+        ctx.fillRect(54, 16, LOGICAL_W - 108, 86);
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(54, 16, LOGICAL_W - 108, 86);
+
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 11px "DotGothic16", monospace';
+        ctx.fillStyle = '#86EFAC';
+        ctx.fillText('★ 8-BIT RETRO ACTION ★', LOGICAL_W / 2, 34);
+
+        // メインタイトル「タートル坊やの冒険」
+        ctx.font = 'bold 28px "DotGothic16", monospace';
+        ctx.fillStyle = '#7F1D1D';
+        ctx.fillText('タートル坊やの冒険', LOGICAL_W / 2 + 2, 68 + 2);
+        ctx.fillStyle = '#FFD93B';
+        ctx.fillText('タートル坊やの冒険', LOGICAL_W / 2, 68);
+
+        ctx.font = '11px "DotGothic16", monospace';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(`HIGH SCORE: ${String(this.highScore).padStart(6, '0')}   SELECT STAGE: 1-${this.stageIndex + 1}`, LOGICAL_W / 2, 90);
+
+        // 点滅する PRESS START
+        if (Math.floor(this.frame / 22) % 2 === 0) {
+          ctx.fillStyle = 'rgba(0,0,0,0.75)';
+          ctx.fillRect(145, 266, 190, 24);
+          ctx.font = 'bold 14px "DotGothic16", monospace';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText('▶ PRESS START / TAP', LOGICAL_W / 2, 283);
+        }
+      }
+
+      renderStageIntro(ctx) {
+        const theme = STAGE_THEMES[this.stageIndex];
+        ctx.fillStyle = '#0F111A';
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 18px "DotGothic16", monospace';
+        ctx.fillStyle = '#FACC15';
+        ctx.fillText(`STAGE 1-${this.stageIndex + 1}`, LOGICAL_W / 2, 110);
+
+        ctx.font = 'bold 20px "DotGothic16", monospace';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(theme.name, LOGICAL_W / 2, 142);
+
+        drawPixelMatrix(ctx, SPRITE_TURTLE_IDLE, TURTLE_PALETTE, LOGICAL_W / 2 - 42, 168, 2.2, false);
+        ctx.font = 'bold 16px "DotGothic16", monospace';
+        ctx.fillStyle = '#86EFAC';
+        ctx.fillText(`×  ${this.lives}`, LOGICAL_W / 2 + 18, 196);
+      }
+
+      renderStageClearBanner(ctx) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.fillRect(85, 85, LOGICAL_W - 170, 74);
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(85, 85, LOGICAL_W - 170, 74);
+
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 20px "DotGothic16", monospace';
+        ctx.fillStyle = '#FFD93B';
+        ctx.fillText('STAGE CLEAR!!', LOGICAL_W / 2, 116);
+        ctx.font = '12px "DotGothic16", monospace';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText('赤い「T」の旗に到達した！', LOGICAL_W / 2, 140);
+      }
+
+      renderGameOverOverlay(ctx) {
+        ctx.fillStyle = 'rgba(10, 10, 16, 0.82)';
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 28px "DotGothic16", monospace';
+        ctx.fillStyle = '#EF4444';
+        ctx.fillText('GAME OVER', LOGICAL_W / 2, 125);
+
+        ctx.font = '14px "DotGothic16", monospace';
+        ctx.fillStyle = '#FDE047';
+        ctx.fillText(`FINAL SCORE: ${String(this.score).padStart(6, '0')}`, LOGICAL_W / 2, 162);
+
+        if (Math.floor(this.frame / 25) % 2 === 0) {
+          ctx.font = '13px "DotGothic16", monospace';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText('PRESS START / TAP TO TITLE', LOGICAL_W / 2, 205);
+        }
+      }
+
+      renderPauseOverlay(ctx) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 24px "DotGothic16", monospace';
+        ctx.fillStyle = '#FACC15';
+        ctx.fillText('PAUSE', LOGICAL_W / 2, LOGICAL_H / 2);
+      }
+
+      // --------------------------------------------------------------------------
+      // 全ステージクリア祝福画面（森の動物たちがお祝いするドット絵エンディング）
+      // --------------------------------------------------------------------------
+      renderAllClearScreen(ctx) {
+        const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+        grad.addColorStop(0, '#2563EB');
+        grad.addColorStop(1, '#93C5FD');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // お花畑と岩場
+        ctx.fillStyle = '#22C55E';
+        ctx.fillRect(0, 232, LOGICAL_W, 68);
+        ctx.fillStyle = '#6B7280';
+        ctx.fillRect(185, 214, 110, 20);
+
+        // 大きな「T」の赤旗
+        const wave = Math.sin(this.frame * 0.14) * 3;
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(202, 92, 6, 124);
+        ctx.fillStyle = '#E62E25';
+        ctx.fillRect(208, 94, 48, 52);
+        ctx.fillRect(256, 94 + wave, 28, 50);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(226, 105, 34, 9);
+        ctx.fillRect(239, 114, 10, 24);
+
+        // 喜んでジャンプするタートル坊や
+        const jumpY = Math.abs(Math.sin(this.frame * 0.12)) * 12;
+        drawPixelMatrix(ctx, SPRITE_TURTLE_JUMP, TURTLE_PALETTE, 224, 156 - jumpY, 3.0, false);
+
+        // お祝いする森の動物たち（左：キツネ＆クマ、右：ウサギ＆バンビ）
+        const cheerJump = Math.abs(Math.cos(this.frame * 0.12)) * 6;
+        // クマさん
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(126, 184 - cheerJump, 32, 48);
+        ctx.fillRect(124, 177 - cheerJump, 9, 9);
+        ctx.fillRect(151, 177 - cheerJump, 9, 9);
+        // キツネさん
+        ctx.fillStyle = '#EA580C';
+        ctx.fillRect(76, 198 - cheerJump, 26, 34);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(82, 212 - cheerJump, 14, 14);
+        // ウサギさん
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(322, 198 - cheerJump, 22, 34);
+        ctx.fillRect(325, 182 - cheerJump, 5, 16);
+        ctx.fillRect(336, 182 - cheerJump, 5, 16);
+        // 小鹿（バンビ）さん
+        ctx.fillStyle = '#D97706';
+        ctx.fillRect(366, 192 - cheerJump, 24, 40);
+        ctx.fillStyle = '#FEF3C7';
+        ctx.fillRect(370, 206 - cheerJump, 4, 4);
+        ctx.fillRect(380, 212 - cheerJump, 4, 4);
+
+        // 舞い散る花びらパーティクル
+        const petalColors = ['#FF6B9D', '#FACC15', '#FFFFFF', '#6EE7B7'];
+        for (let i = 0; i < 18; i++) {
+          const px = (i * 31 + this.frame * 0.9) % LOGICAL_W;
+          const py = (i * 23 + this.frame * 1.1) % 230;
+          ctx.fillStyle = petalColors[i % petalColors.length];
+          ctx.fillRect(px, py, 4, 4);
+        }
+
+        // 祝福メッセージウィンドウ
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(55, 14, LOGICAL_W - 110, 68);
+        ctx.strokeStyle = '#FACC15';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(55, 14, LOGICAL_W - 110, 68);
+
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 20px "DotGothic16", monospace';
+        ctx.fillStyle = '#FFD93B';
+        ctx.fillText('CONGRATULATIONS!!', LOGICAL_W / 2, 40);
+
+        ctx.font = '12px "DotGothic16", monospace';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(`SCORE: ${String(this.score).padStart(6, '0')}   森の仲間たちがお祝い！`, LOGICAL_W / 2, 60);
+        ctx.fillStyle = '#86EFAC';
+        ctx.fillText('PRESS START / TAP TO PLAY AGAIN', LOGICAL_W / 2, 75);
+      }
+    }
+
+    // ============================================================================
+    // 6. ウィンドウ初期化＆キーボード・タッチ操作バインド
+    // ============================================================================
+    window.onload = function () {
+      const canvas = document.getElementById('gameCanvas');
+      const game = new TurtleBoyGame(canvas);
+
+      // キーボードイベント
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        switch (e.code) {
+          case 'ArrowLeft':
+          case 'KeyA':
+            game.setInput('left', true);
+            break;
+          case 'ArrowRight':
+          case 'KeyD':
+            game.setInput('right', true);
+            break;
+          case 'ArrowUp':
+          case 'KeyW':
+            game.setInput('up', true);
+            game.setInput('jump', true);
+            break;
+          case 'ArrowDown':
+          case 'KeyS':
+            game.setInput('down', true);
+            break;
+          case 'Space':
+          case 'KeyZ':
+            if (game.state === 'TITLE' || game.state === 'GAME_OVER' || game.state === 'ALL_CLEAR') {
+              game.handleStartAction();
+            } else {
+              game.setInput('jump', true);
+            }
+            break;
+          case 'KeyX':
+          case 'ShiftLeft':
+          case 'ShiftRight':
+            game.setInput('spin', true);
+            break;
+          case 'Enter':
+            game.handleStartAction();
+            break;
+          case 'KeyP':
+            if (game.state === 'PLAYING') game.paused = !game.paused;
+            break;
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        switch (e.code) {
+          case 'ArrowLeft':
+          case 'KeyA':
+            game.setInput('left', false);
+            break;
+          case 'ArrowRight':
+          case 'KeyD':
+            game.setInput('right', false);
+            break;
+          case 'ArrowUp':
+          case 'KeyW':
+            game.setInput('up', false);
+            game.setInput('jump', false);
+            break;
+          case 'ArrowDown':
+          case 'KeyS':
+            game.setInput('down', false);
+            break;
+          case 'Space':
+          case 'KeyZ':
+            game.setInput('jump', false);
+            break;
+          case 'KeyX':
+          case 'ShiftLeft':
+          case 'ShiftRight':
+            game.setInput('spin', false);
+            break;
+        }
+      });
+
+      // キャンバス直接タップ（タイトル開始・リトライ・ゲーム中のジャンプ補助）
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        sound.init();
+        if (game.state === 'TITLE' || game.state === 'GAME_OVER' || game.state === 'ALL_CLEAR') {
+          game.handleStartAction();
+        }
+      });
+
+      // バーチャルゲームパッドのタッチ＆マウス連動ヘルパー
+      function bindPadButton(id, action, isTrigger = false) {
+        const el = document.getElementById(id);
+        if (!el) return;
+
+        const press = (e) => {
+          e.preventDefault();
+          sound.init();
+          el.classList.add('active');
+          if (isTrigger) {
+            if (action === 'start') game.handleStartAction();
+            if (action === 'select') game.cycleTitleStage();
+          } else {
+            if ((action === 'jump') && (game.state === 'TITLE' || game.state === 'GAME_OVER' || game.state === 'ALL_CLEAR')) {
+              game.handleStartAction();
+            } else {
+              game.setInput(action, true);
+            }
+          }
+        };
+
+        const release = (e) => {
+          e.preventDefault();
+          el.classList.remove('active');
+          if (!isTrigger) {
+            game.setInput(action, false);
+          }
+        };
+
+        el.addEventListener('pointerdown', press);
+        el.addEventListener('pointerup', release);
+        el.addEventListener('pointerleave', release);
+        el.addEventListener('pointercancel', release);
+      }
+
+      bindPadButton('pad-left', 'left');
+      bindPadButton('pad-right', 'right');
+      bindPadButton('pad-up', 'jump');
+      bindPadButton('pad-down', 'down');
+      bindPadButton('pad-jump', 'jump');
+      bindPadButton('pad-spin', 'spin');
+      bindPadButton('pad-start', 'start', true);
+      bindPadButton('pad-select', 'select', true);
+
+      // ヘッダーのミュート・ポーズボタン
+      const btnMute = document.getElementById('btn-mute');
+      btnMute.addEventListener('click', () => {
+        sound.init();
+        const muted = sound.toggleMute();
+        btnMute.textContent = muted ? '♪ SOUND: OFF' : '♪ SOUND: ON';
+        btnMute.classList.toggle('text-emerald-300', !muted);
+        btnMute.classList.toggle('text-gray-400', muted);
+      });
+
+      const btnPause = document.getElementById('btn-pause');
+      btnPause.addEventListener('click', () => {
+        if (game.state === 'PLAYING') {
+          game.paused = !game.paused;
+          btnPause.textContent = game.paused ? 'RESUME' : 'PAUSE';
+        }
+      });
+
+      // メインアニメーションループ開始
+      function gameLoop() {
+        game.update();
+        game.render();
+        requestAnimationFrame(gameLoop);
+      }
+
+      gameLoop();
+    };
+  </script>
+</body>
+</html>
