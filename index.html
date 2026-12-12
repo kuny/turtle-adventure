@@ -17,6 +17,9 @@
       -webkit-user-select: none;
       -webkit-touch-callout: none;
     }
+    html, body {
+      touch-action: none;
+    }
     body {
       margin: 0;
       padding: 0;
@@ -24,7 +27,6 @@
       color: #ffffff;
       font-family: 'DotGothic16', 'Press Start 2P', monospace;
       overflow: hidden;
-      touch-action: manipulation;
     }
     body.game-layout {
       padding-top: max(0.5rem, env(safe-area-inset-top));
