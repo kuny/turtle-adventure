@@ -2365,6 +2365,7 @@
       window.addEventListener('pointerup', (e) => {
         if (e.pointerType !== 'mouse') sound.init();
       }, true);
+      window.addEventListener('touchend', () => sound.init(), { capture: true, passive: true });
 
       // キーボードイベント
       window.addEventListener('keydown', (e) => {
