@@ -309,8 +309,10 @@
           const AudioContext = window.AudioContext || window.webkitAudioContext;
           this.ctx = new AudioContext();
         }
-        if (this.ctx.state === 'suspended') {
-          this.ctx.resume();
+        if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+          this.ctx.resume().catch(() => {
+            // 次のユーザー操作で再試行する。
+          });
         }
       }
 
@@ -2359,8 +2361,14 @@
       const canvas = document.getElementById('gameCanvas');
       const game = new TurtleBoyGame(canvas);
 
+      // タッチでは指を離した時点で音声の再生が許可される。
+      window.addEventListener('pointerup', (e) => {
+        if (e.pointerType !== 'mouse') sound.init();
+      }, true);
+
       // キーボードイベント
       window.addEventListener('keydown', (e) => {
+        sound.init();
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
           e.preventDefault();
         }
