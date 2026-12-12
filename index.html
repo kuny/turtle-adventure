@@ -698,6 +698,102 @@
       ".............."
     ];
 
+    // 森の仲間たちのドット絵（右向き）
+    const FOREST_FRIENDS = {
+      bear: {
+        palette: { o: '#462314', b: '#92502D', l: '#BC7648', c: '#F4CE9A', k: '#211916' },
+        matrix: [
+          '...ooo....ooo...',
+          '..obboooooobbo..',
+          '..obcbbbbbbcbo..',
+          '...obllllllllo..',
+          '...obllkllkllo..',
+          '...oblllcccllo..',
+          '....olcckkcclo..',
+          '....olccccclo...',
+          '...oobollloob...',
+          '..obbbccccbbbo..',
+          '.obbbbccccbbo...',
+          '.obobcccccbbo...',
+          '..oobccccbbbo...',
+          '...obbbbbbbbo...',
+          '...oobbobbbbo...',
+          '..obblbo.oblbo..',
+          '..ooooo..ooooo..',
+        ],
+      },
+      rabbit: {
+        palette: { o: '#675473', w: '#FFF8F0', s: '#DCCFE6', p: '#F495AE', k: '#322437' },
+        matrix: [
+          '.......oo..oo...',
+          '......owwoowwo..',
+          '......owpowpwo..',
+          '......owpowpwo..',
+          '......owpwwpwo..',
+          '.......oswwwo...',
+          '.......oswwwwo..',
+          '......oswwkwwwo.',
+          '......oswwwwpwo.',
+          '.......oswwwwo..',
+          '.......owwsoo...',
+          '..oo..oswwwwo...',
+          '.owwooswwwwowo..',
+          '.oswwoswwswoo...',
+          '..ooooswwswo....',
+          '....oswwwwswoo..',
+          '....oooooooooo..',
+        ],
+      },
+      fox: {
+        palette: { o: '#63271C', r: '#E76625', l: '#FF9C46', c: '#FFF0D6', k: '#2A1C19' },
+        matrix: [
+          '.........o...o..',
+          '........oro.oro.',
+          '........ocoorco.',
+          '........orlllro.',
+          '.......orllklro.',
+          '.......orlllccok',
+          '.......occcccco.',
+          '......orocccoo..',
+          '......orrcco....',
+          '..oo.orrrccro...',
+          '.ocroorrrccro...',
+          'occrrrrrrrcro...',
+          'occrrrrrorro....',
+          '.oorrrro.orro...',
+          '...oooo..ororo..',
+          '........ooo.oo..',
+        ],
+      },
+      deer: {
+        palette: { o: '#663B28', b: '#BC713E', l: '#E8A967', c: '#FFF0C8', k: '#2D211D' },
+        matrix: [
+          '.......oo....oo.',
+          '......olco..obco',
+          '.......oloooobo.',
+          '........oblllo..',
+          '........oblklbo.',
+          '........obllccok',
+          '.........obccco.',
+          '...oo....obcoo..',
+          '..oblooooblco...',
+          '...oblbclblco...',
+          '...obclblclbo...',
+          '....obbbbbbbo...',
+          '....obooobbo....',
+          '....obo..obo....',
+          '....obo..obo....',
+          '....ooo..ooo....',
+        ],
+      },
+    };
+
+    function drawForestFriend(ctx, species, x, groundY, flipX = false) {
+      const { matrix, palette } = FOREST_FRIENDS[species];
+      const pixelSize = 3;
+      drawPixelMatrix(ctx, matrix, palette, x, groundY - matrix.length * pixelSize, pixelSize, flipX);
+    }
+
     // ドット絵行列描画ユーティリティ
     function drawPixelMatrix(ctx, matrix, palette, x, y, pixelSize, flipX = false, tintOverride = null) {
       const h = matrix.length;
@@ -1951,21 +2047,9 @@
         const sprite = Math.floor(this.frame / 18) % 2 === 0 ? SPRITE_TURTLE_IDLE : SPRITE_TURTLE_JUMP;
         drawPixelMatrix(ctx, sprite, TURTLE_PALETTE, 222, 174 - bounce, 2.9, false);
 
-        // 森の仲間たち（ウサギ・クマ・小鳥のドット絵シルエット）
-        // 左のクマさん
-        ctx.fillStyle = '#78350F';
-        ctx.fillRect(148, 206, 26, 42);
-        ctx.fillRect(146, 200, 8, 8);
-        ctx.fillRect(168, 200, 8, 8);
-        ctx.fillStyle = '#FDE68A';
-        ctx.fillRect(156, 214, 10, 8);
-        // 右の白ウサギさん
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(306, 222, 18, 26);
-        ctx.fillRect(308, 208, 4, 14);
-        ctx.fillRect(318, 208, 4, 14);
-        ctx.fillStyle = '#FF758F';
-        ctx.fillRect(308, 228, 3, 3);
+        // タートル坊やを見守るクマと白ウサギ
+        drawForestFriend(ctx, 'bear', 140, 248);
+        drawForestFriend(ctx, 'rabbit', 293, 248, true);
 
         // タイトルロゴパネル（レトロ枠）
         ctx.fillStyle = 'rgba(20, 20, 30, 0.86)';
@@ -2096,29 +2180,12 @@
         const jumpY = Math.abs(Math.sin(this.frame * 0.12)) * 12;
         drawPixelMatrix(ctx, SPRITE_TURTLE_JUMP, TURTLE_PALETTE, 224, 156 - jumpY, 3.0, false);
 
-        // お祝いする森の動物たち（左：キツネ＆クマ、右：ウサギ＆バンビ）
-        const cheerJump = Math.abs(Math.cos(this.frame * 0.12)) * 6;
-        // クマさん
-        ctx.fillStyle = '#78350F';
-        ctx.fillRect(126, 184 - cheerJump, 32, 48);
-        ctx.fillRect(124, 177 - cheerJump, 9, 9);
-        ctx.fillRect(151, 177 - cheerJump, 9, 9);
-        // キツネさん
-        ctx.fillStyle = '#EA580C';
-        ctx.fillRect(76, 198 - cheerJump, 26, 34);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(82, 212 - cheerJump, 14, 14);
-        // ウサギさん
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(322, 198 - cheerJump, 22, 34);
-        ctx.fillRect(325, 182 - cheerJump, 5, 16);
-        ctx.fillRect(336, 182 - cheerJump, 5, 16);
-        // 小鹿（バンビ）さん
-        ctx.fillStyle = '#D97706';
-        ctx.fillRect(366, 192 - cheerJump, 24, 40);
-        ctx.fillStyle = '#FEF3C7';
-        ctx.fillRect(370, 206 - cheerJump, 4, 4);
-        ctx.fillRect(380, 212 - cheerJump, 4, 4);
+        // お祝いする森の動物たち（左：キツネとクマ、右：ウサギと小鹿）
+        const cheerGround = 232 - Math.abs(Math.cos(this.frame * 0.12)) * 6;
+        drawForestFriend(ctx, 'fox', 62, cheerGround);
+        drawForestFriend(ctx, 'bear', 121, cheerGround);
+        drawForestFriend(ctx, 'rabbit', 309, cheerGround, true);
+        drawForestFriend(ctx, 'deer', 367, cheerGround, true);
 
         // 舞い散る花びらパーティクル
         const petalColors = ['#FF6B9D', '#FACC15', '#FFFFFF', '#6EE7B7'];
