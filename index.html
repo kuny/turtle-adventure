@@ -1201,6 +1201,9 @@
           jump: false,
           spin: false
         };
+        this.inputSources = Object.fromEntries(
+          Object.keys(this.keys).map(action => [action, new Set()])
+        );
         this.jumpPressedEdge = false;
         this.spinPressedEdge = false;
 
@@ -1260,14 +1263,21 @@
       // --------------------------------------------------------------------------
       // 入力ハンドリング
       // --------------------------------------------------------------------------
-      setInput(action, isPressed) {
-        if (action === 'jump' && isPressed && !this.keys.jump) {
+      setInput(action, isPressed, source) {
+        const sources = this.inputSources[action];
+        if (isPressed) {
+          sources.add(source);
+        } else {
+          sources.delete(source);
+        }
+        const pressed = sources.size > 0;
+        if (action === 'jump' && pressed && !this.keys.jump) {
           this.jumpPressedEdge = true;
         }
-        if (action === 'spin' && isPressed && !this.keys.spin) {
+        if (action === 'spin' && pressed && !this.keys.spin) {
           this.spinPressedEdge = true;
         }
-        this.keys[action] = isPressed;
+        this.keys[action] = pressed;
       }
 
       handleStartAction() {
@@ -2361,7 +2371,7 @@
     }
 
     // ============================================================================
-    // 6. ウィンドウ初期化＆キーボード・タッチ操作バインド
+    // 6. ウィンドウ初期化＆キーボード・タッチ・ゲームパッド操作バインド
     // ============================================================================
     window.onload = function () {
       const canvas = document.getElementById('gameCanvas');
@@ -2382,39 +2392,39 @@
         switch (e.code) {
           case 'ArrowLeft':
           case 'KeyA':
-            game.setInput('left', true);
+            game.setInput('left', true, e.code);
             break;
           case 'ArrowRight':
           case 'KeyD':
-            game.setInput('right', true);
+            game.setInput('right', true, e.code);
             break;
           case 'ArrowUp':
           case 'KeyW':
-            game.setInput('up', true);
-            game.setInput('jump', true);
+            game.setInput('up', true, e.code);
+            game.setInput('jump', true, e.code);
             break;
           case 'ArrowDown':
           case 'KeyS':
-            game.setInput('down', true);
+            game.setInput('down', true, e.code);
             break;
           case 'Space':
           case 'KeyZ':
             if (game.state === 'TITLE' || game.state === 'GAME_OVER' || game.state === 'ALL_CLEAR') {
               game.handleStartAction();
             } else {
-              game.setInput('jump', true);
+              game.setInput('jump', true, e.code);
             }
             break;
           case 'KeyX':
           case 'ShiftLeft':
           case 'ShiftRight':
-            game.setInput('spin', true);
+            game.setInput('spin', true, e.code);
             break;
           case 'Enter':
             game.handleStartAction();
             break;
           case 'KeyP':
-            if (game.state === 'PLAYING') game.paused = !game.paused;
+            togglePause();
             break;
         }
       });
@@ -2423,29 +2433,29 @@
         switch (e.code) {
           case 'ArrowLeft':
           case 'KeyA':
-            game.setInput('left', false);
+            game.setInput('left', false, e.code);
             break;
           case 'ArrowRight':
           case 'KeyD':
-            game.setInput('right', false);
+            game.setInput('right', false, e.code);
             break;
           case 'ArrowUp':
           case 'KeyW':
-            game.setInput('up', false);
-            game.setInput('jump', false);
+            game.setInput('up', false, e.code);
+            game.setInput('jump', false, e.code);
             break;
           case 'ArrowDown':
           case 'KeyS':
-            game.setInput('down', false);
+            game.setInput('down', false, e.code);
             break;
           case 'Space':
           case 'KeyZ':
-            game.setInput('jump', false);
+            game.setInput('jump', false, e.code);
             break;
           case 'KeyX':
           case 'ShiftLeft':
           case 'ShiftRight':
-            game.setInput('spin', false);
+            game.setInput('spin', false, e.code);
             break;
         }
       });
@@ -2475,7 +2485,7 @@
             if ((action === 'jump') && (game.state === 'TITLE' || game.state === 'GAME_OVER' || game.state === 'ALL_CLEAR')) {
               game.handleStartAction();
             } else {
-              game.setInput(action, true);
+              game.setInput(action, true, id);
             }
           }
         };
@@ -2484,7 +2494,7 @@
           e.preventDefault();
           el.classList.remove('active');
           if (!isTrigger) {
-            game.setInput(action, false);
+            game.setInput(action, false, id);
           }
         };
 
@@ -2514,15 +2524,62 @@
       });
 
       const btnPause = document.getElementById('btn-pause');
-      btnPause.addEventListener('click', () => {
+      function togglePause() {
         if (game.state === 'PLAYING') {
           game.paused = !game.paused;
           btnPause.textContent = game.paused ? 'RESUME' : 'PAUSE';
         }
-      });
+      }
+      btnPause.addEventListener('click', togglePause);
+
+      let previousPadIndex = null;
+      let previousStart = false;
+      let previousSelect = false;
+
+      function pollGamepad() {
+        let pad;
+        try {
+          pad = Array.from(navigator.getGamepads?.() ?? [])
+            .find(device => device?.connected && device.mapping === 'standard');
+        } catch {
+          // Permissions Policy などで API が使えない場合もゲームは続ける。
+        }
+
+        const index = pad?.index ?? null;
+        if (index !== previousPadIndex) {
+          previousStart = false;
+          previousSelect = false;
+          previousPadIndex = index;
+        }
+
+        const button = index => pad?.buttons[index]?.pressed ?? false;
+        const start = button(9);
+        const select = button(8);
+        if (select && !previousSelect) game.cycleTitleStage();
+        if (start && !previousStart) {
+          if (game.state === 'PLAYING') {
+            togglePause();
+          } else {
+            game.handleStartAction();
+          }
+        }
+        previousStart = start;
+        previousSelect = select;
+
+        const horizontal = pad?.axes[0] ?? 0;
+        const vertical = pad?.axes[1] ?? 0;
+        const deadZone = 0.35;
+        const playing = game.state === 'PLAYING' && !game.paused;
+        game.setInput('left', button(14) || horizontal < -deadZone, 'gamepad');
+        game.setInput('right', button(15) || horizontal > deadZone, 'gamepad');
+        game.setInput('down', button(13) || vertical > deadZone, 'gamepad');
+        game.setInput('jump', playing && button(0), 'gamepad');
+        game.setInput('spin', playing && button(1), 'gamepad');
+      }
 
       // メインアニメーションループ開始
       function gameLoop() {
+        pollGamepad();
         game.update();
         game.render();
         requestAnimationFrame(gameLoop);
