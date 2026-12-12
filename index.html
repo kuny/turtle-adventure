@@ -286,7 +286,7 @@
      *    - 黄色い肌、白い帽子に赤いつば、胸に「T」＋緑ボタン2つの赤オーバーオール、
      *      背中の緑＆茶色の甲羅、ほっぺのピンクチーク
      * 2. 固有アクション「甲羅スピン」: 甲羅にこもり高速回転アタックで敵を弾き飛ばす
-     * 3. 全3ステージ構成（1: 緑の花畑の森 / 2: 夕暮れの冒険の丘 / 3: 大旗の聖域）
+     * 3. 全5ステージ構成（花畑、夕暮れの丘、せいなる森、星あかりの森、朝やけの山道）
      * 4. Web Audio API による 8-bit チップチューンBGM＆各種効果音
      * ============================================================================
      */
@@ -300,7 +300,7 @@
         this.isMuted = false;
         this.bgmTimer = null;
         this.bgmStep = 0;
-        this.currentTrack = 'none'; // 'title', 'stage1', 'stage2', 'stage3', 'invincible'
+        this.currentTrack = 'none';
         this.tempo = 140;
       }
 
@@ -531,6 +531,16 @@
               N.D3, N.A3, N.D3, N.A3, N.G3, N.D4, N.G3, N.D4,
               N.C3, N.G3, N.G3, N.D3, N.C3, N.G3, N.C3, N._
             ]
+          },
+          stage4: {
+            stepMs: 165,
+            lead: [N.E5, N.C5, N.A4, N._, N.C5, N.E5, N.G5, N._, N.F5, N.E5, N.C5, N._, N.B4, N.C5, N.A4, N._],
+            bass: [N.A3, N.E3, N.A3, N.E3, N.C3, N.G3, N.C3, N.G3, N.F3, N.C4, N.F3, N.C4, N.E3, N.B3, N.A3, N._]
+          },
+          stage5: {
+            stepMs: 130,
+            lead: [N.C5, N.D5, N.E5, N.G5, N.A5, N.G5, N.E5, N._, N.F5, N.E5, N.D5, N.G5, N.E5, N.D5, N.C5, N._],
+            bass: [N.C3, N.G3, N.C3, N.G3, N.A3, N.E3, N.A3, N.E3, N.F3, N.C4, N.G3, N.D4, N.C3, N.G3, N.C3, N._]
           },
           invincible: {
             stepMs: 105,
@@ -946,7 +956,8 @@
         groundTop: "#38B049",
         groundDirt: "#9E5B2A",
         groundDark: "#6E3B16",
-        bgm: "stage1"
+        bgm: "stage1",
+        pits: [24, 46, 72, 98]
       },
       {
         id: 2,
@@ -958,7 +969,9 @@
         groundTop: "#D97724",
         groundDirt: "#7A3E1D",
         groundDark: "#4F240D",
-        bgm: "stage2"
+        sun: { y: 135, color: "#FF5E3A" },
+        bgm: "stage2",
+        pits: [20, 38, 56, 78, 102, 124]
       },
       {
         id: 3,
@@ -970,7 +983,38 @@
         groundTop: "#2ECC71",
         groundDirt: "#87532B",
         groundDark: "#573216",
-        bgm: "stage3"
+        bgm: "stage3",
+        pits: [18, 34, 52, 68, 86, 106, 128, 145]
+      },
+      {
+        id: 4,
+        name: "1-4 星あかりの森",
+        skyTop: "#171B42",
+        skyBottom: "#565283",
+        hillFar: "#40456D",
+        hillNear: "#2D3456",
+        groundTop: "#638D79",
+        groundDirt: "#4F3F61",
+        groundDark: "#332B49",
+        foliage: ["#285059", "#39716E", "#569789"],
+        night: true,
+        bgm: "stage4",
+        pits: [19, 32, 49, 65, 82, 104, 117, 138, 155, 169]
+      },
+      {
+        id: 5,
+        name: "1-5 朝やけの山道",
+        skyTop: "#714D8B",
+        skyBottom: "#FFC18B",
+        hillFar: "#95779B",
+        hillNear: "#644F77",
+        groundTop: "#C9975E",
+        groundDirt: "#85573F",
+        groundDark: "#58374A",
+        foliage: ["#70533C", "#A37342", "#D2A05E"],
+        sun: { y: 151, color: "#FFE6A3" },
+        bgm: "stage5",
+        pits: [17, 29, 45, 60, 74, 94, 108, 120, 144, 157, 176, 184]
       }
     ];
 
@@ -992,13 +1036,7 @@
       const goalTile = lengthTiles - 12;
 
       // 穴の配置
-      const pitCandidates = stageIndex === 0
-        ? [24, 46, 72, 98]
-        : stageIndex === 1
-          ? [20, 38, 56, 78, 102, 124]
-          : [18, 34, 52, 68, 86, 106, 128, 145];
-
-      pitCandidates.forEach((pStart, idx) => {
+      STAGE_THEMES[stageIndex].pits.forEach((pStart, idx) => {
         if (pStart < goalTile - 8) {
           const pitWidth = (stageIndex === 0) ? 2 : (idx % 2 === 0 ? 3 : 2);
           for (let i = 0; i < pitWidth; i++) {
@@ -1007,7 +1045,7 @@
           // 穴の上や手前にアシスト足場やアイテムを配置
           platforms.push({
             x: (pStart - 1) * TILE,
-            y: LOGICAL_H - TILE * 5,
+            y: LOGICAL_H - TILE * (stageIndex >= 3 && (idx % 2 === 0) ? 5.5 : 5),
             w: TILE * (pitWidth + 2),
             h: TILE * 0.8,
             type: 'wood'
@@ -1226,8 +1264,9 @@
 
       handleStartAction() {
         if (this.state === 'TITLE') {
-          this.startNewGame(0);
+          this.startNewGame(this.stageIndex);
         } else if (this.state === 'GAME_OVER' || this.state === 'ALL_CLEAR') {
+          this.stageIndex = 0;
           this.state = 'TITLE';
           sound.startBGM('title');
         }
@@ -1711,19 +1750,30 @@
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-        // 太陽 / 夕日
-        ctx.fillStyle = this.stageIndex === 1 ? '#FF5E3A' : '#FFF3B0';
+        const sun = theme.sun || { y: 55, color: '#FFF3B0' };
+        ctx.fillStyle = theme.night ? '#FFF0C6' : sun.color;
         ctx.beginPath();
-        ctx.arc(390, this.stageIndex === 1 ? 135 : 55, 24, 0, Math.PI * 2);
+        ctx.arc(390, sun.y, theme.night ? 18 : 24, 0, Math.PI * 2);
         ctx.fill();
 
-        // ドット絵の雲（パララックス移動）
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-        for (let i = 0; i < 6; i++) {
-          const cx = ((i * 140 - this.cameraX * 0.15) % (LOGICAL_W + 140) + (LOGICAL_W + 140)) % (LOGICAL_W + 140) - 60;
-          const cy = 32 + (i % 3) * 22;
-          ctx.fillRect(cx + 8, cy, 32, 10);
-          ctx.fillRect(cx, cy + 6, 48, 10);
+        if (theme.night) {
+          // 星はカメラよりゆっくり流れる
+          ctx.fillStyle = '#DAD5FB';
+          for (let i = 0; i < 25; i++) {
+            const x = ((i * 83 - this.cameraX * 0.08) % LOGICAL_W + LOGICAL_W) % LOGICAL_W;
+            const y = 16 + (i * 29) % 108;
+            const size = i % 5 === 0 ? 3 : 1;
+            ctx.fillRect(Math.floor(x), y, size, size);
+          }
+        } else {
+          // ドット絵の雲（パララックス移動）
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+          for (let i = 0; i < 6; i++) {
+            const cx = ((i * 140 - this.cameraX * 0.15) % (LOGICAL_W + 140) + (LOGICAL_W + 140)) % (LOGICAL_W + 140) - 60;
+            const cy = 32 + (i % 3) * 22;
+            ctx.fillRect(cx + 8, cy, 32, 10);
+            ctx.fillRect(cx, cy + 6, 48, 10);
+          }
         }
 
         // 遠景の丘
@@ -1745,6 +1795,7 @@
         }
 
         // ステージ内の森の木・お花畑デコレーション
+        const foliage = theme.foliage || ['#227C37', '#38B049', '#6EE787'];
         for (const d of this.stage.decors) {
           const sx = Math.floor(d.x - this.cameraX);
           if (sx < -40 || sx > LOGICAL_W + 40) continue;
@@ -1755,11 +1806,11 @@
             ctx.fillStyle = '#6E3B16';
             ctx.fillRect(sx + 10, baseY - 38, 10, 38);
             // 葉っぱ（3段ドット）
-            ctx.fillStyle = '#227C37';
+            ctx.fillStyle = foliage[0];
             ctx.fillRect(sx - 2, baseY - 56, 34, 22);
-            ctx.fillStyle = '#38B049';
+            ctx.fillStyle = foliage[1];
             ctx.fillRect(sx + 2, baseY - 68, 26, 18);
-            ctx.fillStyle = '#6EE787';
+            ctx.fillStyle = foliage[2];
             ctx.fillRect(sx + 8, baseY - 74, 14, 10);
           } else if (d.type === 'flowers') {
             // カラフルなお花畑（画像の雰囲気を再現）
