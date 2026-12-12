@@ -2379,6 +2379,14 @@
       const canvas = document.getElementById('gameCanvas');
       const game = new TurtleBoyGame(canvas);
 
+      // 方向キーを押しながら別のボタンをタップしたときの Safari の拡大を防ぐ。
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 1 && e.cancelable) e.preventDefault();
+      }, { passive: false });
+      const preventGestureZoom = (e) => e.preventDefault();
+      document.addEventListener('gesturestart', preventGestureZoom, { passive: false });
+      document.addEventListener('gesturechange', preventGestureZoom, { passive: false });
+
       // タッチでは指を離した時点で音声の再生が許可される。
       window.addEventListener('pointerup', (e) => {
         if (e.pointerType !== 'mouse') sound.init();
