@@ -2379,10 +2379,13 @@
       const canvas = document.getElementById('gameCanvas');
       const game = new TurtleBoyGame(canvas);
 
-      // 方向キーを押しながら別のボタンをタップしたときの Safari の拡大を防ぐ。
-      document.addEventListener('touchstart', (e) => {
-        if (e.touches.length > 1 && e.cancelable) e.preventDefault();
-      }, { passive: false });
+      // 最初の指から既定のタップ動作を止め、連打や同時押しによる Safari の拡大を防ぐ。
+      const gamepad = document.querySelector('.gamepad');
+      const preventPadTap = (e) => {
+        if (e.cancelable) e.preventDefault();
+      };
+      gamepad.addEventListener('touchstart', preventPadTap, { passive: false });
+      gamepad.addEventListener('touchend', preventPadTap, { passive: false });
       const preventGestureZoom = (e) => e.preventDefault();
       document.addEventListener('gesturestart', preventGestureZoom, { passive: false });
       document.addEventListener('gesturechange', preventGestureZoom, { passive: false });
