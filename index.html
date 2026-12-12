@@ -283,7 +283,7 @@
      * ----------------------------------------------------------------------------
      * 特徴:
      * 1. オリジナルキャラクター「タートル坊や」をドット絵ピクセルマトリクスで忠実再現
-     *    - 黄色い肌、赤と白のツートン帽子、胸に「T」＋緑ボタン2つの赤オーバーオール、
+     *    - 黄色い肌、白い帽子に赤いつば、胸に「T」＋緑ボタン2つの赤オーバーオール、
      *      背中の緑＆茶色の甲羅、ほっぺのピンクチーク
      * 2. 固有アクション「甲羅スピン」: 甲羅にこもり高速回転アタックで敵を弾き飛ばす
      * 3. 全3ステージ構成（1: 緑の花畑の森 / 2: 夕暮れの冒険の丘 / 3: 大旗の聖域）
@@ -567,136 +567,248 @@
     // ============================================================================
     // 2. ピクセルアート（ドット絵）スプライト描画システム
     // ============================================================================
-    // 画像の「タートル坊や」の特徴を16x20ドットの精密マトリクスで完全再現！
-    // カラーパレット:
-    //   W: #FFFFFF (帽子の後ろ白・目の白・胸のTマーク)
-    //   R: #E62E25 (帽子の前＆つば赤・赤いオーバーオール)
-    //   D: #9E1914 (オーバーオール影・つばの陰)
-    //   Y: #FFD93B (タートル坊やの明るい黄色い肌)
-    //   O: #E5A91A (肌の陰影・輪郭)
-    //   K: #1E1815 (黒目・輪郭線)
-    //   P: #FF758F (ほっぺのピンクの丸いチーク)
-    //   G: #38A849 (亀の甲羅の緑・オーバーオールの緑ボタン2つ)
-    //   B: #7A4B2A (亀の甲羅の茶色・縁取り)
-    //   .: 透明
+    // タートル坊やの全身ポーズ（30×34ドット、右向き、足元揃え）
     const TURTLE_PALETTE = {
-      W: '#FFFFFF',
-      R: '#E62E25',
-      D: '#A31B15',
-      Y: '#FFD93B',
-      O: '#E09F19',
-      K: '#1E1815',
-      P: '#FF758F',
-      G: '#38A849',
-      B: '#7A4B2A'
+      K: '#342425',
+      W: '#FFF9E4',
+      C: '#D9D0CC',
+      R: '#E95639',
+      H: '#FF8050',
+      D: '#AA302C',
+      Y: '#F9D55C',
+      L: '#FFE693',
+      O: '#D49A3E',
+      P: '#F18779',
+      M: '#783432',
+      G: '#49834A',
+      F: '#78A953',
+      S: '#294A38',
+      B: '#BD8750',
     };
 
-    // 立ちポーズ (16x20) - 右向き基準
     const SPRITE_TURTLE_IDLE = [
-      "....WWWWWRRR....",
-      "...WWWWWRRRRR...",
-      "...WWWWWRRRRRRR.",
-      "...KKKYYYYYYKK..",
-      "..KYYYYKYYKYYYK.",
-      "..KYYYYKYYKYYYK.",
-      "..KYYYYYYYYYYYK.",
-      "..KPPYYYYYYPPYK.",
-      "...KYYYYKKYYYK..",
-      "..BBKYYYYYYYYK..",
-      ".BGGBRRRRRRRR...",
-      ".BGGGRGRRRRGR...",
-      ".BGGBRRRRWRRR...",
-      ".BGGGRRWWWWWWR..",
-      "..BBBRRRRWRRR...",
-      "...RRRRRRWRRR...",
-      "...RRRR..RRRR...",
-      "...DDDD..DDDD...",
-      "..YYYY....YYYY..",
-      "..OOOO....OOOO.."
+      '.............KKKKKK...........',
+      '.........KKKKKCCCWCKK.........',
+      '........KKCCWWWWWWWWWKK.......',
+      '......KCWWWWWWWWWWWWWRKK......',
+      '......KCWWWWWWWWDRRRHHHHHRRR..',
+      '.....KCWWWWCCCCDRDDDDRRRRRRRRK',
+      '....KCCWWCCCKKDDDKKKKDDDDDDDDK',
+      '....KCCCCCKKKLLLLLLLKKKKKKKKKK',
+      '....KKCCKKKLLWKKLLLLWWKWKYK...',
+      '.....KKKKYLLWWKWKLLLWWKKKYYK..',
+      '.....KOOYLLLWWKKKLLLWWKKKLYK..',
+      '.....KOOYYLLWWKKKLLLLWKKLYYK..',
+      '.....KOOYPPPLWKKLLLLLLLLPYYK..',
+      '.....KOOPPPPPLLLLKLLLLKPPPOK..',
+      '......KOOPPPYLLLLKKKKKKYPYK...',
+      '.....KKKOOYYYYYYYYKMMKYYYKK...',
+      '....KKGKKOOYYYYYYYYYYYYOKK....',
+      '...KKGGSKKOOOYYYYYYYYOOKK.....',
+      '...KSGFSSFKKKOOOOOOOKKK.......',
+      '..KKGGFSSKKDRKKKKKKKHFRK......',
+      '..KBGFFSSKDDFFFHHHHHFFFK......',
+      '..KSGFFSSKDRRFHHHHHHHFKKY.....',
+      '..KSSSSSKDDRRHHHHHHHRKOYYY....',
+      '..KBGSSSKDDRRRRRWWWWWKOYYY....',
+      '..KBSGGSKDDDRRRRRRWRKOOYYYK...',
+      '..KKSGGSGKDDRRRRRRWRRKOOYK....',
+      '...KBSSSGKDDRRRRRRWRRKOOOK....',
+      '...KKBSSSKKDDRRRRRWRRRKKK.....',
+      '....KKBBSBKDDDRRRRRRRDK.......',
+      '.....KKBBBBKDDDDDRDDDKK.......',
+      '.......KKKKKKKDDDDDKKYYK......',
+      '........KYYYYYKKKKKYYYYK......',
+      '........KOOOOOK..KOOOOOK......',
+      '.........KKKKK....KKKKK.......',
     ];
 
-    // 歩きポーズ (16x20)
-    const SPRITE_TURTLE_WALK = [
-      "....WWWWWRRR....",
-      "...WWWWWRRRRR...",
-      "...WWWWWRRRRRRR.",
-      "...KKKYYYYYYKK..",
-      "..KYYYYKYYKYYYK.",
-      "..KYYYYKYYKYYYK.",
-      "..KYYYYYYYYYYYK.",
-      "..KPPYYYYYYPPYK.",
-      "...KYYYYKKYYYK..",
-      "..BBKYYYYYYYYK..",
-      ".BGGBRRRRRRRR...",
-      ".BGGGRGRRRRGR...",
-      ".BGGBRRRRWRRR...",
-      ".BGGGRRWWWWWWR..",
-      "..BBBRRRRWRRR...",
-      "...RRRRRRRRRR...",
-      "..RRRR....RRRR..",
-      ".DDDD......DDDD.",
-      "YYYY........YYYY",
-      "OOOO........OOOO"
+    const SPRITE_TURTLE_WALK_1 = [
+      '.............KKKKKK...........',
+      '.........KKKKKCCCWCKK.........',
+      '........KKCCWWWWWWWWWKK.......',
+      '......KCWWWWWWWWWWWWWRKK......',
+      '......KCWWWWWWWWDRRRHHHHHRRR..',
+      '.....KCWWWWCCCCDRDDDDRRRRRRRRK',
+      '....KCCWWCCCKKDDDKKKKDDDDDDDDK',
+      '....KCCCCCKKKLLLLLLLKKKKKKKKKK',
+      '....KKCCKKKLLWKKLLLLWWKWKYK...',
+      '.....KKKKYLLWWKWKLLLWWKKKYYK..',
+      '.....KOOYLLLWWKKKLLLWWKKKLYK..',
+      '.....KOOYYLLWWKKKLLLLWKKLYYK..',
+      '.....KOOYPPPLWKKLLLLLLLLPYYK..',
+      '.....KOOPPPPPLLLLKLLLLKPPPOK..',
+      '......KOOPPPYLLLLKKKKKKYPYK...',
+      '.....KKKOOYYYYYYYYKMMKYYYKK...',
+      '....KKGKKOOYYYYYYYYYYYYOKK....',
+      '...KKGGSKKOOOYYYYYYYYOOKK.....',
+      '...KSGFSSFKKKOOOOOOOKKK.......',
+      '..KKGGFSSKKDRKKKKKKKHFRK......',
+      '..KBGFFSSKDDFFFHHHHHFFFK......',
+      '..KSGFFSSKDRRFHHHHHHKKYYYKK...',
+      '..KSSSSSKDDRRHHHHHHKYYYYYYYK..',
+      '..KBGSSSKDDRRRRRWWWKYYYYYYYK..',
+      '..KBSGGSKDDDRRRRRRWKKKYYYKKK..',
+      '..KKSGGSGKDDRRRRRRWRKKKKKKK...',
+      '...KBSSSGKDDRRRRRRWRRRRK......',
+      '...KKBSSSKKDDRRRRRWRRRKK......',
+      '....KKBBSBKDDDRRRRRRRDK.......',
+      '.....KKBBBBKDDDDDRDDDKKKKKK...',
+      '....KYYKKKKKKKDDDDDKKKYYYYYK..',
+      '....KYYYYYK...KKKKK..KYYYYYK..',
+      '....KOOOOOK..........KOOOOOK..',
+      '.....KKKKK............KKKKK...',
     ];
 
-    // ジャンプポーズ (16x20)
+    const SPRITE_TURTLE_WALK_2 = [
+      '.............KKKKKK...........',
+      '.........KKKKKCCCWCKK.........',
+      '........KKCCWWWWWWWWWKK.......',
+      '......KCWWWWWWWWWWWWWRKK......',
+      '......KCWWWWWWWWDRRRHHHHHRRR..',
+      '.....KCWWWWCCCCDRDDDDRRRRRRRRK',
+      '....KCCWWCCCKKDDDKKKKDDDDDDDDK',
+      '....KCCCCCKKKLLLLLLLKKKKKKKKKK',
+      '....KKCCKKKLLWKKLLLLWWKWKYK...',
+      '.....KKKKYLLWWKWKLLLWWKKKYYK..',
+      '.....KOOYLLLWWKKKLLLWWKKKLYK..',
+      '.....KOOYYLLWWKKKLLLLWKKLYYK..',
+      '.....KOOYPPPLWKKLLLLLLLLPYYK..',
+      '.....KOOPPPPPLLLLKLLLLKPPPOK..',
+      '......KOOPPPYLLLLKKKKKKYPYK...',
+      '.....KKKOOYYYYYYYYKMMKYYYKK...',
+      '....KKGKKOOYYYYYYYYYYYYOKK....',
+      '...KKGGSKKOOOYYYYYYYYOOKK.....',
+      '...KSGFSSFKKKOOOOOOOKKK.......',
+      '..KKGGFSSKKDRKKKKKKKHFRK......',
+      '..KBGFFSSKDDFFFHHHHHFFFK......',
+      '..KSGFFSSKDRRFHHHHHHHFRR......',
+      '..KSSSSSKDDRRHHHHHHHRHRRK.....',
+      '..KBGSSSKDDRRRRRWWWWWRKKYKK...',
+      '..KBSGGSKDDDRRRRRRWRRRKYYYK...',
+      '..KKSGGSGKDDRRRRRRWRRKYYYYYK..',
+      '...KBSSSGKDDRRRRRRWRRRKYYYK...',
+      '...KKBSSSKKDDRRRRRWRRRKKYKK...',
+      '....KKBBSBKDDDRRRRRRRDK.K.....',
+      '.....KKBBBBKDDDDDRDDDK........',
+      '.......KKKKKKKDDDDDKK.........',
+      '...........KKKKKKKKYK.........',
+      '..............KOOOOOK.........',
+      '...............KKKKK..........',
+    ];
+
     const SPRITE_TURTLE_JUMP = [
-      "....WWWWWRRR....",
-      "...WWWWWRRRRR...",
-      "...WWWWWRRRRRRR.",
-      "...KKKYYYYYYKK..",
-      "..KYYYYKYYKYYYK.",
-      "..KYYYYKYYKYYYK.",
-      "..KYYYYYYYYYYYK.",
-      "..KPPYYYYYYPPYK.",
-      "...KYYYYKKYYYK..",
-      "..BBKYYYYYYYYYYK",
-      ".BGGBRRRRRRRRYYK",
-      ".BGGGRGRRRRGR...",
-      ".BGGBRRRRWRRR...",
-      ".BGGGRRWWWWWWR..",
-      "..BBBRRRRWRRR...",
-      "..RRRR....RRRR..",
-      ".DDDD......DDDD.",
-      "YYYY........YYYY",
-      "................",
-      "................"
+      '.............KKKKKK...........',
+      '.........KKKKKCCCWCKK.........',
+      '........KKCCWWWWWWWWWKK.......',
+      '......KCWWWWWWWWWWWWWRKK......',
+      '......KCWWWWWWWWDRRRHHHHHRRR..',
+      '.....KCWWWWCCCCDRDDDDRRRRRRRRK',
+      '....KCCWWCCCKKDDDKKKKDDDDDDDDK',
+      '....KCCCCCKKKLLLLLLLKKKKKKKKKK',
+      '....KKCCKKKLLLLLLLLLLLKLLYK...',
+      '.....KKKKYLLLKLLLLLLLKLKLYYK..',
+      '.....KOOYLLLKLKLLLLLLLLLLLYK..',
+      '.....KOOYYLLLLLLLLLLLLLLLYYK..',
+      '...K.KOOYPPPLLLLLKKKKKKLPYYK..',
+      '.KYKKKOOPPPPPLLLLKKKKKKPPPOKKK',
+      '.KYYYKKOOPPPYLLLLKKKKKKYPYKYYK',
+      '.KYYYKKKOOYYYYYYYYPPPKYYYKKYYK',
+      '.KYYYYKKKOOYYYYYYYYKKYYOKKYYYK',
+      '..KYYYYKKKOOOYYYYYYYYOOKKYYYYK',
+      '...KKYYYYYKKKOOOOOOOKKKYYYYYK.',
+      '..KKKKYYYYYYKKKKKKKKHFKYYYYK..',
+      '..KBGKKYYYYKKFFHHHHHFFKYYYK...',
+      '..KSGFKKKKKKRFHHHHHHHFRKKK....',
+      '..KSSSSSKDDRRHHHHHHHRHRRK.....',
+      '..KBGSSSKDDRRRRRWWWWWRRRK.....',
+      '..KBSGGSKDDDRRRRRRWRRRRDK.....',
+      '..KKSGGSGKDDRRRRRRWRRRRK......',
+      '...KBSSSGKDDRRRRRRWRRRRK......',
+      '...KKBSSSKKDDRRRRRWRRRKKKKK...',
+      '....KKBBSBKDDDRRRRRRRDKYYYYK..',
+      '.....KKBBBBKDDDDDRDDDKYYYYYK..',
+      '......KKKKKKKKDDDDDKKKOOOOOK..',
+      '......KOOOOOK.KKKKK...KKKKK...',
+      '.......KKKKK..................',
+      '..............................',
     ];
 
-    // 甲羅スピンポーズ (14x14) - 緑と茶色の甲羅＋赤い帽子のアクセント高速回転
     const SPRITE_SHELL_SPIN_1 = [
-      "....BBBBBB....",
-      "..BBGGWWGGBB..",
-      ".BGGGGWWGGGGB.",
-      "BGGGGGGGGGGGGB",
-      "BGGGBBGGGBBGGB",
-      "BBBBBBBBBBBBBB",
-      "RRRRRRRRRRRRRR",
-      "BBBBBBBBBBBBBB",
-      "BGGGBBGGGBBGGB",
-      "BGGGGGGGGGGGGB",
-      ".BGGGGWWGGGGB.",
-      "..BBGGWWGGBB..",
-      "....BBBBBB....",
-      ".............."
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '...........KKKKKKKK...........',
+      '........KKKBSSSSSBBKKK........',
+      '......KKSGGGGGGGGGSSSBKK......',
+      '.....KSGGGGGFSFGGGGGGSSBK.....',
+      '....KGGGGGFFFSFFGGGGGGSSBK....',
+      '...KSGGGFFFFFSSFGGGGGGGSSBK...',
+      '..KSGGFFFFFFSSSFFGGGGGGGSBBK..',
+      '.WWWWWFFFFFFSSSSSSSSGGGGSSBK..',
+      '..KSFFFFSSSSSSSSSSSSSSGGSSBK..',
+      '.KBSSSSSSBBBBBBBBBBBBSSGSSBBK.',
+      '..KSGGBLLLLLLLLLLLLLLLLBSSBK..',
+      '..KBSBBLLLLLLLLLLLLLLLLBBBBK..',
+      '..KBSSBBBBBBBBBBBBBBBBBBBBBK..',
+      '...KBSSGGBBBBBBBBBBBBSSBBBK...',
+      '....KBBSSSGGGSGGGGSSSSBWWWWWW.',
+      '.....KBBBSSSSSSSSSSSBBBBK.....',
+      '......KKBBBBBBSBBBBBBBKK......',
+      '........KKKBBBBBBBBKKK........',
+      '...........KKKKKKKK...........',
     ];
 
     const SPRITE_SHELL_SPIN_2 = [
-      "....BBBBBB....",
-      "..BBGGGGGGGB..",
-      ".BGGGGBBGGGGB.",
-      "BGGGGGGGGGGGGB",
-      "BWWGGGGGGGGWWB",
-      "BBBBBBBBBBBBBB",
-      "WWWWWWWWWWWWWW",
-      "BBBBBBBBBBBBBB",
-      "BWWGGGGGGGGWWB",
-      "BGGGGGGGGGGGGB",
-      ".BGGGGBBGGGGB.",
-      "..BBGGGGGGGB..",
-      "....BBBBBB....",
-      ".............."
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '..............................',
+      '...........KKKKKKKK...........',
+      '........KKKBSSSSSBBKKK........',
+      '......KKSGGGGGGGGGSSSBKK......',
+      '.....KSGGGGGFSFGGGGGGSSBK.....',
+      '....KGGGGGFFFSFFGGGGGGSSBK....',
+      '...KSGGGFFFFFSSFGGGGGGGSSBK...',
+      '..KSGGFFFFFFSSSFFGGGGGGWWWWWW.',
+      '..KSFFFFFFFFSSSSSSSSGGGGSSBK..',
+      '..KSFFFFSSSSSSSSSSSSSSGGSSBK..',
+      '.KBSSSSSSBBBBBBBBBBBBSSGSSBBK.',
+      '..KSGGBLLLLLLLLLLLLLLLLBSSBK..',
+      '..KBSBBLLLLLLLLLLLLLLLLBBBBK..',
+      '..KBSSBBBBBBBBBBBBBBBBBBBBBK..',
+      '.WWWWWWGGBBBBBBBBBBBBSSBBBK...',
+      '....KBBSSSGGGSGGGGSSSSBBBK....',
+      '.....KBBBSSSSSSSSSSSBBBBK.....',
+      '......KKBBBBBBSBBBBBBBKK......',
+      '........KKKBBBBBBBBKKK........',
+      '...........KKKKKKKK...........',
     ];
+
+    const TURTLE_HEAD = SPRITE_TURTLE_IDLE.slice(0, 18);
 
     // 森の仲間たちのドット絵（右向き）
     const FOREST_FRIENDS = {
@@ -795,22 +907,20 @@
     }
 
     // ドット絵行列描画ユーティリティ
-    function drawPixelMatrix(ctx, matrix, palette, x, y, pixelSize, flipX = false, tintOverride = null) {
-      const h = matrix.length;
+    function drawPixelMatrix(ctx, matrix, palette, x, y, pixelSize, flipX = false, pixelHeight = pixelSize) {
       const w = matrix[0].length;
-      for (let row = 0; row < h; row++) {
-        const line = matrix[row];
+      for (let row = 0; row < matrix.length; row++) {
+        const top = Math.floor(y + row * pixelHeight);
+        const height = Math.floor(y + (row + 1) * pixelHeight) - top;
+        if (height === 0) continue;
         for (let col = 0; col < w; col++) {
-          const ch = line[col];
-          if (ch === '.' || !palette[ch]) continue;
-          ctx.fillStyle = tintOverride || palette[ch];
-          const drawCol = flipX ? (w - 1 - col) : col;
-          ctx.fillRect(
-            Math.floor(x + drawCol * pixelSize),
-            Math.floor(y + row * pixelSize),
-            Math.ceil(pixelSize),
-            Math.ceil(pixelSize)
-          );
+          const color = palette[matrix[row][col]];
+          if (!color) continue;
+          const drawCol = flipX ? w - 1 - col : col;
+          const left = Math.floor(x + drawCol * pixelSize);
+          const width = Math.floor(x + (drawCol + 1) * pixelSize) - left;
+          ctx.fillStyle = color;
+          ctx.fillRect(left, top, width, height);
         }
       }
     }
@@ -1880,55 +1990,30 @@
         const flipX = p.facing === -1;
 
         // Tバッジ無敵中のオーラ＆虹色フラッシュ
-        let tint = null;
+        let palette = TURTLE_PALETTE;
         if (p.invincibleTimer > 0) {
           const rainbow = [null, '#FFF066', '#FF99AC', '#A7F3D0'];
-          tint = rainbow[Math.floor(this.frame / 3) % rainbow.length];
+          const tint = rainbow[Math.floor(this.frame / 3) % rainbow.length];
+          if (tint) palette = { ...TURTLE_PALETTE, W: tint, L: tint };
           ctx.fillStyle = 'rgba(255, 230, 102, 0.32)';
           ctx.beginPath();
           ctx.arc(sx + p.w / 2, sy + p.h / 2, 21, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // 甲羅スピン中（高速回転アタック！）
-        if (p.spinning) {
-          const spinSprite = Math.floor(this.frame / 2) % 2 === 0
-            ? SPRITE_SHELL_SPIN_1
-            : SPRITE_SHELL_SPIN_2;
-          drawPixelMatrix(ctx, spinSprite, TURTLE_PALETTE, sx - 2, sy + 6, 2.0, flipX, tint);
-          return;
-        }
-
-        // 通常ポーズ選択
         let sprite = SPRITE_TURTLE_IDLE;
-        if (!p.onGround || p.grabbingFlag) {
+        if (p.spinning) {
+          sprite = Math.floor(this.frame / 2) % 2 === 0 ? SPRITE_SHELL_SPIN_1 : SPRITE_SHELL_SPIN_2;
+        } else if (!p.onGround || p.grabbingFlag) {
           sprite = SPRITE_TURTLE_JUMP;
         } else if (Math.abs(p.vx) > 0.25) {
-          sprite = Math.floor(p.walkFrame) % 2 === 0 ? SPRITE_TURTLE_WALK : SPRITE_TURTLE_IDLE;
+          sprite = Math.floor(p.walkFrame) % 2 === 0 ? SPRITE_TURTLE_WALK_1 : SPRITE_TURTLE_WALK_2;
         }
 
-        const scaleX = 1.75;
-        const scaleY = p.crouching ? 1.35 : 1.75;
-        const offsetY = p.crouching ? 8 : 0;
-
-        // ピクセルマトリクスを描画
-        const h = sprite.length;
-        const w = sprite[0].length;
-        for (let row = 0; row < h; row++) {
-          const line = sprite[row];
-          for (let col = 0; col < w; col++) {
-            const ch = line[col];
-            if (ch === '.' || !TURTLE_PALETTE[ch]) continue;
-            ctx.fillStyle = tint || TURTLE_PALETTE[ch];
-            const drawCol = flipX ? (w - 1 - col) : col;
-            ctx.fillRect(
-              Math.floor(sx - 2 + drawCol * scaleX),
-              Math.floor(sy + offsetY + row * scaleY),
-              Math.ceil(scaleX),
-              Math.ceil(scaleY)
-            );
-          }
-        }
+        const width = sprite[0].length;
+        const height = p.crouching && !p.spinning ? 26 : sprite.length;
+        drawPixelMatrix(ctx, sprite, palette, sx + (p.w - width) / 2, sy + p.h - height,
+          1, flipX, height / sprite.length);
       }
 
       renderParticlesAndTexts(ctx) {
@@ -1960,7 +2045,7 @@
         ctx.textAlign = 'left';
 
         // 1. 残機（タートル坊やミニアイコン × 残機数）
-        drawPixelMatrix(ctx, SPRITE_TURTLE_IDLE.slice(0, 10), TURTLE_PALETTE, 8, 4, 1.4, false);
+        drawPixelMatrix(ctx, TURTLE_HEAD, TURTLE_PALETTE, 7, 7, 0.75);
         ctx.fillStyle = '#FFFFFF';
         ctx.fillText(`×${this.lives}`, 32, 18);
 
@@ -2045,7 +2130,7 @@
         // 岩の上に立つタートル坊や（アニメーション）
         const bounce = Math.abs(Math.sin(this.frame * 0.08)) * 4;
         const sprite = Math.floor(this.frame / 18) % 2 === 0 ? SPRITE_TURTLE_IDLE : SPRITE_TURTLE_JUMP;
-        drawPixelMatrix(ctx, sprite, TURTLE_PALETTE, 222, 174 - bounce, 2.9, false);
+        drawPixelMatrix(ctx, sprite, TURTLE_PALETTE, 215, 172 - bounce, 1.75);
 
         // タートル坊やを見守るクマと白ウサギ
         drawForestFriend(ctx, 'bear', 140, 248);
@@ -2098,7 +2183,7 @@
         ctx.fillStyle = '#FFFFFF';
         ctx.fillText(theme.name, LOGICAL_W / 2, 142);
 
-        drawPixelMatrix(ctx, SPRITE_TURTLE_IDLE, TURTLE_PALETTE, LOGICAL_W / 2 - 42, 168, 2.2, false);
+        drawPixelMatrix(ctx, SPRITE_TURTLE_IDLE, TURTLE_PALETTE, LOGICAL_W / 2 - 42, 168, 1.25);
         ctx.font = 'bold 16px "DotGothic16", monospace';
         ctx.fillStyle = '#86EFAC';
         ctx.fillText(`×  ${this.lives}`, LOGICAL_W / 2 + 18, 196);
@@ -2178,7 +2263,7 @@
 
         // 喜んでジャンプするタートル坊や
         const jumpY = Math.abs(Math.sin(this.frame * 0.12)) * 12;
-        drawPixelMatrix(ctx, SPRITE_TURTLE_JUMP, TURTLE_PALETTE, 224, 156 - jumpY, 3.0, false);
+        drawPixelMatrix(ctx, SPRITE_TURTLE_JUMP, TURTLE_PALETTE, 214, 158 - jumpY, 1.75);
 
         // お祝いする森の動物たち（左：キツネとクマ、右：ウサギと小鹿）
         const cheerGround = 232 - Math.abs(Math.cos(this.frame * 0.12)) * 6;
