@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>タートル坊やの冒険 - 8-bit Retro Action</title>
   <link rel="icon" type="image/svg+xml" sizes="any" href="./turtle_boy.svg">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -196,6 +197,45 @@
       .game-layout .pad-direction,
       .game-layout .pad-actions {
         transform: translateY(-1.375rem);
+      }
+    }
+    @media (orientation: landscape) and (max-height: 600px) {
+      body.game-layout.is-in-game {
+        grid-template-rows: minmax(0, 1fr) auto;
+        padding-block: max(3px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-bottom));
+        padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
+      }
+      .game-layout.is-in-game > main {
+        grid-area: 1 / 2;
+        max-width: none;
+      }
+      .game-layout.is-in-game .crt-bezel {
+        width: min(100%, calc((100dvh - 46px) * 1.6));
+        width: min(100%, calc(100cqh * 1.6));
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+      }
+      .game-layout.is-in-game .crt-screen {
+        border: 0;
+        border-radius: 0;
+      }
+      .game-layout.is-in-game .pad-direction,
+      .game-layout.is-in-game .pad-actions {
+        grid-row: 1;
+        transform: none;
+      }
+      .game-layout.is-in-game .pad-menu {
+        grid-area: 2 / 1;
+      }
+      .game-layout.is-in-game > header {
+        grid-area: 2 / 2 / 3 / 4;
+        width: auto;
+        justify-self: end;
+        padding: 0;
+      }
+      .game-layout.is-in-game > header > :first-child {
+        display: none;
       }
     }
   </style>
@@ -1180,7 +1220,7 @@
         this.canvas.height = LOGICAL_H;
 
         // ゲーム状態: 'TITLE' | 'STAGE_INTRO' | 'PLAYING' | 'STAGE_CLEAR' | 'GAME_OVER' | 'ALL_CLEAR'
-        this.state = 'TITLE';
+        this.setState('TITLE');
         this.paused = false;
         this.frame = 0;
 
@@ -1216,6 +1256,12 @@
         this.resetPlayer();
         this.stage = buildStageData(0);
         this.cameraX = 0;
+      }
+
+      setState(state) {
+        this.state = state;
+        const inGame = state === 'STAGE_INTRO' || state === 'PLAYING' || state === 'STAGE_CLEAR';
+        document.body.classList.toggle('is-in-game', inGame);
       }
 
       resetPlayer() {
@@ -1257,7 +1303,7 @@
         this.timeLeft = 300;
         this.particles = [];
         this.floatingTexts = [];
-        this.state = 'STAGE_INTRO';
+        this.setState('STAGE_INTRO');
         this.stateTimer = 110; // 約1.8秒のステージタイトル表示
         sound.stopBGM();
       }
@@ -1287,7 +1333,7 @@
           this.startNewGame(this.stageIndex);
         } else if (this.state === 'GAME_OVER' || this.state === 'ALL_CLEAR') {
           this.stageIndex = 0;
-          this.state = 'TITLE';
+          this.setState('TITLE');
           sound.startBGM('title');
         }
       }
@@ -1350,7 +1396,7 @@
         if (this.state === 'STAGE_INTRO') {
           this.stateTimer--;
           if (this.stateTimer <= 0) {
-            this.state = 'PLAYING';
+            this.setState('PLAYING');
             sound.startBGM(STAGE_THEMES[this.stageIndex].bgm);
           }
           return;
@@ -1642,7 +1688,7 @@
 
         if (this.lives <= 0) {
           this.lives = 0;
-          this.state = 'GAME_OVER';
+          this.setState('GAME_OVER');
           sound.sfxGameOver();
         } else if (isInstantPit) {
           // 穴に落ちた場合はステージ頭から再スタート
@@ -1658,7 +1704,7 @@
 
       triggerStageClear() {
         if (this.state === 'STAGE_CLEAR') return;
-        this.state = 'STAGE_CLEAR';
+        this.setState('STAGE_CLEAR');
         this.stateTimer = 175;
         this.player.x = this.stage.goalX - 10;
         this.player.vx = 0;
@@ -1694,7 +1740,7 @@
           if (this.stageIndex + 1 < STAGE_THEMES.length) {
             this.loadStage(this.stageIndex + 1);
           } else {
-            this.state = 'ALL_CLEAR';
+            this.setState('ALL_CLEAR');
             sound.startBGM('title');
           }
         }
