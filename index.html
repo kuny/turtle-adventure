@@ -139,51 +139,58 @@
         height: 100dvh;
         min-height: 0;
         grid-template-columns: clamp(106px, 17vw, 160px) minmax(0, 1fr) clamp(106px, 17vw, 160px);
-        grid-template-rows: auto minmax(0, 1fr) auto;
-        column-gap: 4px;
-        row-gap: 4px;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 4px;
         justify-content: center;
-        padding-top: max(0.25rem, env(safe-area-inset-top));
-        padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+        padding-block: max(3px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-bottom));
+        padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
       }
       .game-layout > header {
-        grid-column: 1 / -1;
-        justify-self: center;
+        grid-area: 2 / 2 / 3 / 4;
+        width: auto;
+        justify-self: end;
+        padding: 0;
+      }
+      .game-layout > header > :first-child,
+      .game-layout .cabinet-guide,
+      .game-layout .pad-caption {
+        display: none;
       }
       .game-layout > main {
-        grid-area: 2 / 2;
+        grid-area: 1 / 2;
         height: 100%;
+        max-width: none;
         margin: 0;
         container-type: size;
       }
       .game-layout .crt-bezel {
-        padding: 4px;
-        width: min(100%, calc((100vh - 100px) * 1.6 + 28px));
-        width: min(100%, calc((100cqh - 28px) * 1.6 + 28px));
+        width: min(100%, calc((100dvh - 46px) * 1.6));
+        width: min(100%, calc(100cqh * 1.6));
+        padding: 0;
+        border: 0;
+        box-shadow: none;
       }
       .game-layout .crt-screen {
         max-width: none;
-      }
-      .game-layout .cabinet-guide,
-      .game-layout .pad-caption {
-        display: none;
+        border: 0;
+        border-radius: 0;
       }
       .game-layout .gamepad,
       .game-layout .gamepad-controls {
         display: contents;
       }
       .game-layout .pad-direction {
-        grid-area: 2 / 1;
+        grid-area: 1 / 1;
         justify-self: center;
         width: min(100%, 136px);
         height: 120px;
       }
       .game-layout .pad-menu {
-        grid-area: 3 / 2;
+        grid-area: 2 / 1;
         justify-self: center;
       }
       .game-layout .pad-actions {
-        grid-area: 2 / 3;
+        grid-area: 1 / 3;
         justify-self: center;
         gap: clamp(4px, 1vw, 12px);
         padding: 0;
@@ -191,51 +198,6 @@
       .game-layout .pad-actions button {
         width: clamp(48px, 6.5vw, 60px);
         height: clamp(48px, 6.5vw, 60px);
-      }
-    }
-    @media (orientation: landscape) and (max-height: 600px) and (pointer: coarse) {
-      .game-layout .pad-direction,
-      .game-layout .pad-actions {
-        transform: translateY(-1.375rem);
-      }
-    }
-    @media (orientation: landscape) and (max-height: 600px) {
-      body.game-layout.is-in-game {
-        grid-template-rows: minmax(0, 1fr) auto;
-        padding-block: max(3px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-bottom));
-        padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
-      }
-      .game-layout.is-in-game > main {
-        grid-area: 1 / 2;
-        max-width: none;
-      }
-      .game-layout.is-in-game .crt-bezel {
-        width: min(100%, calc((100dvh - 46px) * 1.6));
-        width: min(100%, calc(100cqh * 1.6));
-        padding: 0;
-        border: 0;
-        box-shadow: none;
-      }
-      .game-layout.is-in-game .crt-screen {
-        border: 0;
-        border-radius: 0;
-      }
-      .game-layout.is-in-game .pad-direction,
-      .game-layout.is-in-game .pad-actions {
-        grid-row: 1;
-        transform: none;
-      }
-      .game-layout.is-in-game .pad-menu {
-        grid-area: 2 / 1;
-      }
-      .game-layout.is-in-game > header {
-        grid-area: 2 / 2 / 3 / 4;
-        width: auto;
-        justify-self: end;
-        padding: 0;
-      }
-      .game-layout.is-in-game > header > :first-child {
-        display: none;
       }
     }
   </style>
@@ -1220,7 +1182,7 @@
         this.canvas.height = LOGICAL_H;
 
         // ゲーム状態: 'TITLE' | 'STAGE_INTRO' | 'PLAYING' | 'STAGE_CLEAR' | 'GAME_OVER' | 'ALL_CLEAR'
-        this.setState('TITLE');
+        this.state = 'TITLE';
         this.paused = false;
         this.frame = 0;
 
@@ -1256,12 +1218,6 @@
         this.resetPlayer();
         this.stage = buildStageData(0);
         this.cameraX = 0;
-      }
-
-      setState(state) {
-        this.state = state;
-        const inGame = state === 'STAGE_INTRO' || state === 'PLAYING' || state === 'STAGE_CLEAR';
-        document.body.classList.toggle('is-in-game', inGame);
       }
 
       resetPlayer() {
@@ -1303,7 +1259,7 @@
         this.timeLeft = 300;
         this.particles = [];
         this.floatingTexts = [];
-        this.setState('STAGE_INTRO');
+        this.state = 'STAGE_INTRO';
         this.stateTimer = 110; // 約1.8秒のステージタイトル表示
         sound.stopBGM();
       }
@@ -1333,7 +1289,7 @@
           this.startNewGame(this.stageIndex);
         } else if (this.state === 'GAME_OVER' || this.state === 'ALL_CLEAR') {
           this.stageIndex = 0;
-          this.setState('TITLE');
+          this.state = 'TITLE';
           sound.startBGM('title');
         }
       }
@@ -1396,7 +1352,7 @@
         if (this.state === 'STAGE_INTRO') {
           this.stateTimer--;
           if (this.stateTimer <= 0) {
-            this.setState('PLAYING');
+            this.state = 'PLAYING';
             sound.startBGM(STAGE_THEMES[this.stageIndex].bgm);
           }
           return;
@@ -1688,7 +1644,7 @@
 
         if (this.lives <= 0) {
           this.lives = 0;
-          this.setState('GAME_OVER');
+          this.state = 'GAME_OVER';
           sound.sfxGameOver();
         } else if (isInstantPit) {
           // 穴に落ちた場合はステージ頭から再スタート
@@ -1704,7 +1660,7 @@
 
       triggerStageClear() {
         if (this.state === 'STAGE_CLEAR') return;
-        this.setState('STAGE_CLEAR');
+        this.state = 'STAGE_CLEAR';
         this.stateTimer = 175;
         this.player.x = this.stage.goalX - 10;
         this.player.vx = 0;
@@ -1740,7 +1696,7 @@
           if (this.stageIndex + 1 < STAGE_THEMES.length) {
             this.loadStage(this.stageIndex + 1);
           } else {
-            this.setState('ALL_CLEAR');
+            this.state = 'ALL_CLEAR';
             sound.startBGM('title');
           }
         }
